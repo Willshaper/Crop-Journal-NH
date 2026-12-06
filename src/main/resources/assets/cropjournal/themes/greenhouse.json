@@ -1,0 +1,63 @@
+{
+  "parent": "DEFAULT",
+  "color": "0xFFFFFFFF",
+  "textColor": "0xFFDDE6DA",
+  "textShadow": false,
+  "panel": {
+    "background": [
+      {
+        "type": "rectangle",
+        "color": "0xFF1E2B22"
+      },
+      {
+        "type": "rectangle",
+        "color": "0xFF33473A",
+        "hollow": true
+      }
+    ]
+  },
+  "button": {
+    "background": [
+      {
+        "type": "rectangle",
+        "color": "0xFF2A3B2E"
+      },
+      {
+        "type": "rectangle",
+        "color": "0xFF3B5240",
+        "hollow": true
+      }
+    ]
+  },
+  "button:hover": {
+    "background": [
+      {
+        "type": "rectangle",
+        "color": "0xFF34493A"
+      },
+      {
+        "type": "rectangle",
+        "color": "0xFF7FB35F",
+        "hollow": true
+      }
+    ]
+  },
+  "textField": {
+    "background": [
+      {
+        "type": "rectangle",
+        "color": "0xFF151F18"
+      },
+      {
+        "type": "rectangle",
+        "color": "0xFF33473A",
+        "hollow": true
+      }
+    ],
+    "markedColor": "0xFF4E7F3A",
+    "hintColor": "0xFF6E7F6A"
+  },
+  "scrollbar": {
+    "color": "0xFF4F6654"
+  }
+}

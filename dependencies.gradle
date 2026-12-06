@@ -1,0 +1,22 @@
+// Versions match the official GTNH 2.9.2 pack manifest, so the classes this mod calls line up exactly with the game.
+dependencies {
+    // CropsNH: its crop, mutation, soil and Industrial Farm registries are what the journal reads. Always present in GTNH.
+    compileOnly("com.github.GTNewHorizons:CropsNH:2.0.142:dev") { transitive = false }
+    // GregTech: voltage tiers and values the Industrial Farm numbers use. Always present in GTNH.
+    compileOnly("com.github.GTNewHorizons:GT5-Unofficial:5.09.54.277:dev") { transitive = false }
+    // GTNHLib: the config file and the options screen.
+    compileOnly("com.github.GTNewHorizons:GTNHLib:0.11.58:dev") { transitive = false }
+    // ModularUI2: the journal screen.
+    compileOnly("com.github.GTNewHorizons:ModularUI2:2.3.97-1.7.10:dev") { transitive = false }
+    // NEI (optional): the open key over items in NEI, and the "show in NEI" buttons.
+    compileOnly("com.github.GTNewHorizons:NotEnoughItems:2.8.176-GTNH:dev") { transitive = false }
+
+    // Dev only (not published): runClient loads CropsNH and the mods it needs, ModularUI2 and NEI.
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:CropsNH:2.0.142:dev") { transitive = false }
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:GT5-Unofficial:5.09.54.277:dev")
+    // GregTech's @Mod requires GTNHLib 0.11.58+, but its published dependency list only pulls 0.11.57.
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:GTNHLib:0.11.58:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:ModularUI2:2.3.97-1.7.10:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.8.176-GTNH:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:waila:1.19.36:dev") { transitive = false }
+}

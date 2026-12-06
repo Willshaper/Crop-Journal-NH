@@ -1,0 +1,5 @@
+// The GTNH Maven and the common 1.7.10 repositories are added by the gtnhconvention plugin
+// (includeWellKnownRepositories = true).
+
+repositories {
+}

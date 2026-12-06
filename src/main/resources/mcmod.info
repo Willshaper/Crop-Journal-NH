@@ -1,0 +1,17 @@
+[
+  {
+    "modid": "cropjournal",
+    "name": "Crop Journal",
+    "description": "An in-game collection tracker and breeding planner for CropsNH. Tick off the crops you have, and the journal shows what you can breed next, the steps to any missing crop with the stick setup that makes it most likely, the best biomes for a crop, and what an Industrial Farm of it makes. With CropsNH Analyzer 1.1.2 or later, the Waila tooltip marks crops that aren't in your journal yet. Client-side; servers do not need it.",
+    "version": "${modVersion}",
+    "mcversion": "1.7.10",
+    "authorList": [
+      "Willshaper"
+    ],
+    "dependencies": [
+      "cropsnh",
+      "gtnhlib",
+      "modularui2"
+    ]
+  }
+]
