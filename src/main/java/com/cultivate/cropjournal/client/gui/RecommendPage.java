@@ -290,7 +290,11 @@ final class RecommendPage {
         if (unwanted > 0) {
             doc.word("·", Style.DETAIL);
             doc.word(tr("rec.unwanted", unwanted), Style.HINT)
-                .tip(tr("rec.unwantedTip", unwanted, percent(suggestion.unwanted())));
+                .tip(
+                    tr(
+                        unwanted == 1 ? "rec.unwantedTipOne" : "rec.unwantedTip",
+                        unwanted,
+                        percent(suggestion.unwanted())));
         }
         doc.newline();
     }

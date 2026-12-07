@@ -29,6 +29,12 @@ public final class Doc {
     static final int TILE = ICON + 2;
     static final int BUTTON_HEIGHT = 12;
     static final int SPACING = 3;
+    /**
+     * How wide a text tooltip may be before it wraps. A fixed, narrow width keeps tooltips on the same side of the
+     * mouse;
+     * ModularUI would otherwise lay a long one out over the whole screen and move it as the mouse moves.
+     */
+    static final int TIP_WIDTH = 180;
     private static final int LINE_GAP = 2;
     private static final int BUTTON_PADDING = 4;
     private static final int CARD_PADDING = 4;
@@ -408,14 +414,7 @@ public final class Doc {
         return place(element);
     }
 
-    Doc heading(String text) {
-        endCard();
-        if (this.y > this.top || !this.line.isEmpty()) gap(4);
-        place(new Text(text, Style.HEADING));
-        return newline();
-    }
-
-    /** A card with a heading on its first line; it lasts until the next card, heading or {@link #endCard()}. */
+    /** A card with a heading on its first line; it lasts until the next card or {@link #endCard()}. */
     Doc section(String title) {
         card();
         place(new Text(title, Style.HEADING));
@@ -592,16 +591,6 @@ public final class Doc {
         boolean key(char character, int keyCode);
     }
 
-    /** Moves an element just placed to the right end of its line, such as a button in a card's corner. */
-    <E extends Element> E alignRight(E element) {
-        int x = this.right - element.w;
-        if (x > element.x) {
-            element.x = x;
-            this.x = this.right;
-        }
-        return element;
-    }
-
     /** Adds the element at the current position, starting a new line first if it doesn't fit. */
     <E extends Element> E place(E element) {
         if (!this.line.isEmpty() && this.x + element.w > this.right) newline();
@@ -646,8 +635,14 @@ public final class Doc {
             return this;
         }
 
+        /** Text lines as tooltip, each wrapped to {@link #TIP_WIDTH}. */
         Element tip(String... lines) {
-            return tip(t -> { for (String text : lines) t.addLine(text); });
+            return tip(t -> {
+                FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+                for (String text : lines) {
+                    for (Object line : font.listFormattedStringToWidth(text, TIP_WIDTH)) t.addLine((String) line);
+                }
+            });
         }
 
         Element onClick(Runnable onClick) {

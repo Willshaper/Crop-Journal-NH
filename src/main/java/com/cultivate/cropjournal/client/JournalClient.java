@@ -9,7 +9,9 @@ import com.cultivate.cropjournal.integration.NeiIntegration;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
 
-/** The client side: keys, the tick handler, the command and the hooks into NEI and CropsNH Analyzer. */
+/**
+ * The client side: keys, the tick handler, the command, the new crop glow and the hooks into NEI and CropsNH Analyzer.
+ */
 public final class JournalClient {
 
     private static boolean neiLoaded;
@@ -31,6 +33,7 @@ public final class JournalClient {
             .register(new ClientTickHandler());
         ClientCommandHandler.instance.registerCommand(new JournalCommand());
         MinecraftForge.EVENT_BUS.register(new ScanButtons());
+        MinecraftForge.EVENT_BUS.register(new CropGlow());
         neiLoaded = Loader.isModLoaded("NotEnoughItems");
         if (neiLoaded) NeiIntegration.register();
         AnalyzerBridge.register();

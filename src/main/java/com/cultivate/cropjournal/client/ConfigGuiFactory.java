@@ -18,7 +18,6 @@ public class ConfigGuiFactory implements SimpleGuiFactory {
     public static class ConfigScreen extends SimpleGuiConfig {
 
         public ConfigScreen(GuiScreen parent) throws ConfigException {
-
             super(parent, CropJournal.MODID, "Crop Journal");
         }
     }

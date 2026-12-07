@@ -78,10 +78,6 @@ public final class Journal {
         return this.obtained.contains(id);
     }
 
-    public int count() {
-        return this.obtained.size();
-    }
-
     /** Goes up whenever the journal changes, so screens and plans know to refresh. */
     public int version() {
         return this.version;

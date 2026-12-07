@@ -72,13 +72,26 @@ undone too, and *Back up now* saves one any time.
 - With the *Add Crop to Journal* key (unbound at first): the crop you look at, the scanned seed you hold, or the one
   under the mouse in an inventory or NEI. Breed a new plant, press the key, and it's in.
 - With the seed button by the sort buttons of chests and your inventory: it adds the crops of the scanned seeds
-  there. With *Only seeds with these stats* on, it also names the crops it skipped because their seeds are below
-  those stats.
+  there. With *Only seeds with the minimum stats* on, it also names the crops it skipped because their seeds are
+  below those stats.
 - Automatically (off by default): scanned seeds in your inventory, or in containers you open. Auto-tick only ever adds
   crops, and can require minimum stats.
 
 There's one journal per world or server, kept on your computer in `config/cropjournal/`. *One journal for all worlds*
 in the settings keeps a single one.
+
+## New crops on cross crops
+
+When a cross crop near you grows a crop that isn't in your journal, a chat line says so: *[Crop Journal] New crop:
+Fertilia at 120 64 -40*. Hover it for the seed's stats, or click it to open the crop's page. Until the crop is in your
+journal or the sticks change, the sticks are marked in the world with a glowing box, a short beam of light rising about
+a block above the crop (the default), or both; *Mark it in the world* in the settings picks one or turns the mark off.
+*Play a sound* adds a sound to the chat line: a ding (the default), a chime, a twinkle or the level-up sound. Click one
+in the settings to hear it. The sound plays once per crop: another stick that grows the same crop gets its line and mark
+without it. A crop that grew while you were out of range gets its line when you come back, if you saw the cross crop
+earlier in that session. *Say so in chat* in the settings picks *Any new seed*, *With the minimum stats* (the same
+minimums as the seed button and auto-tick) or *Off*. The default is *With the minimum stats*, and the minimums start at
+31, so lower them or pick *Any new seed* to hear about weaker seeds. It works in single player and on servers.
 
 ## With other mods
 

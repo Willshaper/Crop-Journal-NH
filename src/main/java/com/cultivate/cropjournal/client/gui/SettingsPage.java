@@ -12,8 +12,12 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
+import com.cultivate.cropjournal.client.CropPing;
 import com.cultivate.cropjournal.config.ColorScheme;
 import com.cultivate.cropjournal.config.JournalConfig;
+import com.cultivate.cropjournal.config.NewCropMark;
+import com.cultivate.cropjournal.config.NewCropPing;
+import com.cultivate.cropjournal.config.NewCropSound;
 import com.cultivate.cropjournal.journal.Journal;
 import com.gtnewhorizon.gtnhlib.config.ConfigurationManager;
 
@@ -70,14 +74,36 @@ final class SettingsPage {
             "settings.autoTickNeedsStats",
             JournalConfig.autoTickNeedsStats,
             on -> JournalConfig.autoTickNeedsStats = on);
-        if (JournalConfig.autoTickNeedsStats) {
-            doc.indent(12);
+        toggle(doc, "settings.scanButton", JournalConfig.scanButton, on -> JournalConfig.scanButton = on);
+
+        doc.section(tr("settings.ping"));
+        choices(
+            doc,
+            "settings.pingMode",
+            NewCropPing.values(),
+            JournalConfig.newCropPing,
+            mode -> JournalConfig.newCropPing = mode);
+        if (JournalConfig.newCropPing != NewCropPing.OFF) {
+            choices(
+                doc,
+                "settings.pingMark",
+                NewCropMark.values(),
+                JournalConfig.newCropMark,
+                mark -> JournalConfig.newCropMark = mark);
+            choices(doc, "settings.pingSound", NewCropSound.values(), JournalConfig.newCropSound, sound -> {
+                JournalConfig.newCropSound = sound;
+                CropPing.play(sound);
+            });
+        }
+
+        if (JournalConfig.autoTickNeedsStats || JournalConfig.newCropPing == NewCropPing.MIN_STATS) {
+            doc.section(tr("settings.minStats"));
+            doc.text(tr("settings.minStatsHint"), Style.HINT);
+            doc.newline();
             stat(doc, "growth", JournalConfig.autoTickMinGrowth, v -> JournalConfig.autoTickMinGrowth = v);
             stat(doc, "gain", JournalConfig.autoTickMinGain, v -> JournalConfig.autoTickMinGain = v);
             stat(doc, "resistance", JournalConfig.autoTickMinResistance, v -> JournalConfig.autoTickMinResistance = v);
-            doc.indent(0);
         }
-        toggle(doc, "settings.scanButton", JournalConfig.scanButton, on -> JournalConfig.scanButton = on);
 
         doc.section(tr("settings.journal"));
         toggle(doc, "settings.shared", JournalConfig.sharedJournal, on -> JournalConfig.sharedJournal = on);
@@ -116,7 +142,11 @@ final class SettingsPage {
         int shown = STATE.allBackups ? backups.size() : Math.min(SHOWN_BACKUPS, backups.size());
         for (Journal.Backup backup : backups.subList(0, shown)) {
             doc.label(format.format(new Date(backup.time)), Style.DETAIL, timeWidth);
-            doc.label(tr("settings.backupCrops", backup.ids.size()), Style.TEXT, countWidth);
+            int count = backup.ids.size();
+            doc.label(
+                tr(count == 1 ? "settings.backupCropsOne" : "settings.backupCrops", count),
+                Style.TEXT,
+                countWidth);
             int adds = 0;
             for (String id : backup.ids) if (!now.contains(id)) adds++;
             int takesOut = 0;
@@ -130,9 +160,9 @@ final class SettingsPage {
                 })
                     .tip(tr("settings.restoreTip"));
                 if (adds > 0) doc.word("+" + adds, Style.GOOD)
-                    .tip(tr("settings.backupAdds", adds));
+                    .tip(tr(adds == 1 ? "settings.backupAddsOne" : "settings.backupAdds", adds));
                 if (takesOut > 0) doc.word("-" + takesOut, Style.BAD)
-                    .tip(tr("settings.backupTakesOut", takesOut));
+                    .tip(tr(takesOut == 1 ? "settings.backupTakesOutOne" : "settings.backupTakesOut", takesOut));
             }
             doc.newline();
         }
@@ -145,7 +175,9 @@ final class SettingsPage {
         }
     }
 
-    /** "Label: [On]" that flips the option. */
+    /**
+     * "Label: [On]" that flips the option. Only the label has the tooltip: one on the chip would cover the next row.
+     */
     private static void toggle(Doc doc, String key, boolean value, Consumer<Boolean> set) {
         doc.label(tr(key), Style.DETAIL, LABEL_WIDTH)
             .tip(tr(key + "Tip"));
@@ -153,12 +185,30 @@ final class SettingsPage {
             set.accept(!value);
             save();
             STATE.changed();
-        })
-            .tip(tr(key + "Tip"));
+        });
         doc.newline();
     }
 
-    /** A minimum stat for auto-tick, 1 to 31, stepped or typed. */
+    /**
+     * "Label: [A] [B] [C]", a chip for each choice, named {@code key.<CHOICE>} in the lang file. The tooltip is on the
+     * label only, so moving the mouse along the chips doesn't make it blink on and off at the gaps between them.
+     */
+    private static <E extends Enum<E>> void choices(Doc doc, String key, E[] values, E current, Consumer<E> set) {
+        doc.label(tr(key), Style.DETAIL, LABEL_WIDTH)
+            .tip(tr(key + "Tip"));
+        doc.indent(LABEL_WIDTH + Doc.SPACING);
+        for (E value : values) {
+            doc.chip(tr(key + "." + value.name()), value == current, button -> {
+                set.accept(value);
+                save();
+                STATE.changed();
+            });
+        }
+        doc.newline();
+        doc.indent(0);
+    }
+
+    /** A minimum stat for auto-tick, the seed button and the ping, 1 to 31, stepped or typed. */
     private static void stat(Doc doc, String name, int value, IntConsumer set) {
         IntConsumer clamped = v -> {
             set.accept(Math.max(MIN_STAT, Math.min(MAX_STAT, v)));

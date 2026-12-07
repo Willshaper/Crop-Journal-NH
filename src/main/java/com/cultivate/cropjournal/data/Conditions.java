@@ -310,10 +310,6 @@ public final class Conditions {
         return Collections.unmodifiableMap(this.soilCrops);
     }
 
-    public List<Topsoil> topsoils() {
-        return Collections.unmodifiableList(this.topsoils);
-    }
-
     /** Every sub-soil choice; the first one is "any other block". */
     public List<SubSoil> subSoils() {
         return Collections.unmodifiableList(this.subSoils);

@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8.5-GTNH",
+  "package": "com.cultivate.cropjournal.mixins",
+  "refmap": "mixins.cropjournal.refmap.json",
+  "target": "@env(DEFAULT)",
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "compatibilityLevel": "JAVA_8"
+}

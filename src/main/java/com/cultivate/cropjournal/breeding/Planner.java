@@ -75,11 +75,6 @@ public final class Planner {
         return null;
     }
 
-    /** The plan last finished, even if the journal has changed since; null before the first one. */
-    public static Plan last() {
-        return plan;
-    }
-
     public static BitSet obtained(Journal journal) {
         BitSet set = new BitSet();
         for (CropInfo crop : Crops.get()

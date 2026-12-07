@@ -20,28 +20,43 @@ public class JournalConfig {
     @Config.Name("Auto-Tick from Containers")
     public static boolean autoTickContainers = false;
 
-    @Config.Comment("Auto-tick only counts seeds with at least the stats below, so a crop is ticked off once you have bred it up. Off: any scanned seed counts.")
+    @Config.Comment("Auto-tick and the seed button only count seeds with at least the minimum stats below, so a crop is ticked off once you have bred it up. Off: any scanned seed counts.")
     @Config.DefaultBoolean(false)
     @Config.Name("Auto-Tick Needs Stats")
     public static boolean autoTickNeedsStats = false;
 
-    @Config.Comment("The growth stat a seed needs for auto-tick, when \"Auto-Tick Needs Stats\" is on.")
+    @Config.Comment("The growth stat a seed needs when \"Auto-Tick Needs Stats\" is on, and for \"New Crop Ping\" on MIN_STATS.")
     @Config.DefaultInt(31)
     @Config.RangeInt(min = 1, max = 31)
     @Config.Name("Auto-Tick Minimum Growth")
     public static int autoTickMinGrowth = 31;
 
-    @Config.Comment("The gain stat a seed needs for auto-tick, when \"Auto-Tick Needs Stats\" is on.")
+    @Config.Comment("The gain stat a seed needs when \"Auto-Tick Needs Stats\" is on, and for \"New Crop Ping\" on MIN_STATS.")
     @Config.DefaultInt(31)
     @Config.RangeInt(min = 1, max = 31)
     @Config.Name("Auto-Tick Minimum Gain")
     public static int autoTickMinGain = 31;
 
-    @Config.Comment("The resistance stat a seed needs for auto-tick, when \"Auto-Tick Needs Stats\" is on.")
+    @Config.Comment("The resistance stat a seed needs when \"Auto-Tick Needs Stats\" is on, and for \"New Crop Ping\" on MIN_STATS.")
     @Config.DefaultInt(31)
     @Config.RangeInt(min = 1, max = 31)
     @Config.Name("Auto-Tick Minimum Resistance")
     public static int autoTickMinResistance = 31;
+
+    @Config.Comment("A chat line when a cross crop near you grows a crop that isn't in your journal: OFF, ANY (any new crop) or MIN_STATS (only when its seed has at least the minimum stats above). Click the line to open the crop's page.")
+    @Config.DefaultEnum("MIN_STATS")
+    @Config.Name("New Crop Ping")
+    public static NewCropPing newCropPing = NewCropPing.MIN_STATS;
+
+    @Config.Comment("With the new crop chat line on, how the crop sticks of the new crop are marked in the world until the crop is in your journal or the sticks no longer hold it (the plant or the sticks broken, or another crop on them; harvesting keeps it): OFF, BOX (a glowing box), BEAM (a short beam of light) or BOTH.")
+    @Config.DefaultEnum("BEAM")
+    @Config.Name("New Crop Mark")
+    public static NewCropMark newCropMark = NewCropMark.BEAM;
+
+    @Config.Comment("With the new crop chat line on, the sound played with it: OFF, DING (an experience orb), CHIME (a note block pling), TWINKLE (a firework twinkle) or LEVEL_UP.")
+    @Config.DefaultEnum("DING")
+    @Config.Name("New Crop Sound")
+    public static NewCropSound newCropSound = NewCropSound.DING;
 
     @Config.Comment("Show a button by Inventory BogoSorter's sort buttons (or in the corner of chests and the inventory without it) that adds the crops of the scanned seeds there to the journal.")
     @Config.DefaultBoolean(true)

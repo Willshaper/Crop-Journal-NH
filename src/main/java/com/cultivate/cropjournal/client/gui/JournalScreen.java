@@ -49,8 +49,10 @@ public final class JournalScreen {
     private static final int MAX_BACK = 32;
     /** The light sign's block. */
     private static final ItemStack GLOWSTONE = new ItemStack(Blocks.glowstone);
-    /** The gear button's icon, one string per pixel row. */
-    /** Even in size like the button, so it sits in the middle with the same gap on every side. */
+    /**
+     * The gear button's icon, one string per pixel row. Even in size like the button, so it sits in the middle with
+     * the same gap on every side.
+     */
     private static final String[] GEAR = { "    ##    ", " #  ##  # ", "  ######  ", "  ######  ", "####  ####",
         "####  ####", "  ######  ", "  ######  ", " #  ##  # ", "    ##    " };
 

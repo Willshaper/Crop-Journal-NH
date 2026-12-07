@@ -21,7 +21,7 @@ import com.cultivate.cropjournal.CropJournal;
 
 /**
  * Crops worth having at each power tier, after the GTNH wiki's "Notable Crops by Power Tier" list. The Recommended
- * tab shows them as cards, from {@link #ENTRIES}.
+ * tab shows them as tiles, from {@link #ENTRIES}.
  */
 public final class Notable {
 
@@ -35,10 +35,10 @@ public final class Notable {
     }
 
     /**
-     * One card each: its tier, its key, then the CropsNH crop ids without the {@code cropsnh:} prefix (a typo is
-     * logged once). Cards show grouped by tier, and within a tier in the order of these entries: to move a card to
-     * another tier, changing its tier is enough; to reorder, move the entry. Its text is in the lang file under
-     * {@code cropjournal.notable.<key>.product} and {@code .note}, plus {@code .title} for a card of several crops (a
+     * One entry per crop or group of crops: its tier, its key, then the CropsNH crop ids without the {@code cropsnh:}
+     * prefix (a typo is logged once). Entries show grouped by tier, groups first, each in the order of these entries:
+     * to move an entry to another tier, changing its tier is enough; to reorder, move the entry. Its text is in the
+     * lang file under {@code cropjournal.notable.<key>.product} and {@code .note}, plus {@code .title} for a group (a
      * single crop goes by its own name), so it moves with the entry. A crop may be in several entries when it matters
      * again at a later tier; keys must stay unique.
      */
