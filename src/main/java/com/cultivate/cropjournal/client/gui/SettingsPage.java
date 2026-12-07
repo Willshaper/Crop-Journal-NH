@@ -3,11 +3,18 @@ package com.cultivate.cropjournal.client.gui;
 import static com.cultivate.cropjournal.client.gui.JournalScreen.STATE;
 import static com.cultivate.cropjournal.client.gui.JournalScreen.tr;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 import com.cultivate.cropjournal.config.ColorScheme;
 import com.cultivate.cropjournal.config.JournalConfig;
+import com.cultivate.cropjournal.journal.Journal;
 import com.gtnewhorizon.gtnhlib.config.ConfigurationManager;
 
 /**
@@ -19,6 +26,8 @@ final class SettingsPage {
     private static final int LABEL_WIDTH = 172;
     private static final int MIN_STAT = 1;
     private static final int MAX_STAT = 31;
+    private static final int SHOWN_BACKUPS = 5;
+    private static final String BACKUP_TIME = "yyyy-MM-dd HH:mm";
 
     private SettingsPage() {}
 
@@ -43,6 +52,7 @@ final class SettingsPage {
         doc.newline();
         doc.indent(0);
         toggle(doc, "settings.twoPerRow", JournalConfig.twoCardsPerRow, on -> JournalConfig.twoCardsPerRow = on);
+        toggle(doc, "settings.markNotable", JournalConfig.markNotable, on -> JournalConfig.markNotable = on);
 
         doc.section(tr("settings.autoTick"));
         toggle(
@@ -72,8 +82,67 @@ final class SettingsPage {
         doc.section(tr("settings.journal"));
         toggle(doc, "settings.shared", JournalConfig.sharedJournal, on -> JournalConfig.sharedJournal = on);
 
+        doc.section(tr("settings.backups"));
+        backups(screen, doc);
+
         doc.endCard();
         doc.text(tr("settings.hint"), Style.HINT);
+    }
+
+    /**
+     * The journal's backups, newest first, the newest few unless all are asked for: when, how many crops, and what
+     * restoring it would add and take out, with a Restore button when it differs from the journal.
+     */
+    private static void backups(JournalScreen screen, Doc doc) {
+        Journal journal = screen.journal();
+        doc.text(tr("settings.backupsHint"), Style.HINT);
+        doc.newline();
+        doc.button(tr("settings.backUpNow"), () -> {
+            journal.backUp();
+            STATE.changed();
+        })
+            .tip(tr("settings.backUpNowTip"));
+        doc.newline();
+        List<Journal.Backup> backups = journal.backups();
+        if (backups.isEmpty()) {
+            doc.text(tr("settings.noBackups"), Style.DETAIL);
+            doc.newline();
+            return;
+        }
+        Set<String> now = new HashSet<>(journal.ids());
+        SimpleDateFormat format = new SimpleDateFormat(BACKUP_TIME, Locale.ROOT);
+        int timeWidth = doc.textWidth(format.format(new Date())) + Doc.SPACING * 2;
+        int countWidth = doc.textWidth(tr("settings.backupCrops", 888)) + Doc.SPACING * 2;
+        int shown = STATE.allBackups ? backups.size() : Math.min(SHOWN_BACKUPS, backups.size());
+        for (Journal.Backup backup : backups.subList(0, shown)) {
+            doc.label(format.format(new Date(backup.time)), Style.DETAIL, timeWidth);
+            doc.label(tr("settings.backupCrops", backup.ids.size()), Style.TEXT, countWidth);
+            int adds = 0;
+            for (String id : backup.ids) if (!now.contains(id)) adds++;
+            int takesOut = 0;
+            for (String id : now) if (!backup.ids.contains(id)) takesOut++;
+            if (adds == 0 && takesOut == 0) {
+                doc.word(tr("settings.backupSame"), Style.HINT);
+            } else {
+                doc.button(tr("settings.restore"), () -> {
+                    journal.restore(backup);
+                    STATE.changed();
+                })
+                    .tip(tr("settings.restoreTip"));
+                if (adds > 0) doc.word("+" + adds, Style.GOOD)
+                    .tip(tr("settings.backupAdds", adds));
+                if (takesOut > 0) doc.word("-" + takesOut, Style.BAD)
+                    .tip(tr("settings.backupTakesOut", takesOut));
+            }
+            doc.newline();
+        }
+        if (backups.size() > SHOWN_BACKUPS) {
+            doc.link(tr(STATE.allBackups ? "settings.fewerBackups" : "settings.allBackups", backups.size()), () -> {
+                STATE.allBackups = !STATE.allBackups;
+                STATE.changed();
+            });
+            doc.newline();
+        }
     }
 
     /** "Label: [On]" that flips the option. */

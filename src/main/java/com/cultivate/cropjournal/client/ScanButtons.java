@@ -17,12 +17,12 @@ import net.minecraft.client.gui.inventory.GuiChest;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.inventory.Slot;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.client.event.GuiScreenEvent;
 
 import com.cultivate.cropjournal.CropJournal;
 import com.cultivate.cropjournal.config.JournalConfig;
-import com.cultivate.cropjournal.data.CropInfo;
 
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -30,8 +30,9 @@ import cpw.mods.fml.relauncher.ReflectionHelper;
 
 /**
  * A small seed button in chests and the inventory that adds the crops of the scanned seeds there to the journal. With
- * Inventory BogoSorter it sits next to each pair of sort and settings buttons and scans that group of slots; without
- * it, it sits above the top right corner of chests and the inventory. BogoSorter is only read by reflection.
+ * Inventory BogoSorter it sits under each pair of sort and settings buttons (beside them in vanilla chests, where it
+ * would cover a slot) and scans that group of slots; without it, it sits above the top right corner of chests and the
+ * inventory. BogoSorter is only read by reflection.
  */
 public final class ScanButtons {
 
@@ -86,10 +87,26 @@ public final class ScanButtons {
     public void onAction(GuiScreenEvent.ActionPerformedEvent.Pre event) {
         if (!(event.button instanceof ScanButton scan) || !(event.gui instanceof GuiContainer gui)) return;
         event.setCanceled(true);
-        List<CropInfo> added = AutoTick.scanStacks(slots(gui, scan.group));
-        JournalActions.chat(
-            added.isEmpty() ? StatCollector.translateToLocal("cropjournal.scan.none")
-                : StatCollector.translateToLocalFormatted("cropjournal.auto.added", AutoTick.names(added)));
+        AutoTick.Scan found = AutoTick.scanStacks(slots(gui, scan.group));
+        if (!found.added.isEmpty()) AutoTick.reportAdded(found.added);
+        if (!found.belowStats.isEmpty()) {
+            JournalActions.report(
+                StatCollector.translateToLocal("cropjournal.chat.skipped"),
+                AutoTick.names(found.belowStats),
+                EnumChatFormatting.GRAY,
+                StatCollector.translateToLocalFormatted(
+                    "cropjournal.chat.skippedTip",
+                    JournalConfig.autoTickMinGrowth,
+                    JournalConfig.autoTickMinGain,
+                    JournalConfig.autoTickMinResistance));
+        }
+        if (found.added.isEmpty() && found.belowStats.isEmpty()) {
+            JournalActions.report(
+                null,
+                StatCollector.translateToLocal("cropjournal.chat.nothingNew"),
+                EnumChatFormatting.GRAY,
+                null);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -143,9 +160,24 @@ public final class ScanButtons {
                 GuiButton settings = pair.getValue()[1];
                 if (sort == null || settings == null) continue;
                 ScanButton scan = scans.computeIfAbsent(pair.getKey(), ScanButton::new);
-                // On the far side of the sort button, in the same row or column as the two.
-                scan.xPosition = 2 * sort.xPosition - settings.xPosition;
-                scan.yPosition = 2 * sort.yPosition - settings.yPosition;
+                if (gui.getClass() == GuiChest.class) {
+                    // Vanilla chests: on the far side of the sort button, in line with the two, as under them it
+                    // would cover a chest slot.
+                    scan.xPosition = 2 * sort.xPosition - settings.xPosition;
+                    scan.yPosition = 2 * sort.yPosition - settings.yPosition;
+                } else if (sort.yPosition == settings.yPosition) {
+                    // Under the two, as far from them as they are from each other: centered under a pair side by
+                    // side (it may then cover the edge of the slots), or at the bottom of a pair stacked in a column.
+                    int left = Math.min(sort.xPosition, settings.xPosition);
+                    int right = Math.max(sort.xPosition + sort.width, settings.xPosition + settings.width);
+                    int gap = Math.abs(settings.xPosition - sort.xPosition) - sort.width;
+                    scan.xPosition = (left + right - SIZE) / 2;
+                    scan.yPosition = sort.yPosition + sort.height + Math.max(1, gap);
+                } else {
+                    int gap = Math.abs(settings.yPosition - sort.yPosition) - sort.height;
+                    scan.xPosition = sort.xPosition + (sort.width - SIZE) / 2;
+                    scan.yPosition = Math.max(sort.yPosition, settings.yPosition) + sort.height + Math.max(1, gap);
+                }
                 scan.visible = sort.visible && sort.enabled;
                 keep.add(scan);
             }

@@ -1,9 +1,13 @@
 package com.cultivate.cropjournal.client.gui;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 import com.cultivate.cropjournal.breeding.FarmMath;
 import com.cultivate.cropjournal.breeding.Planner;
 import com.cultivate.cropjournal.data.BiomeInfo;
 import com.cultivate.cropjournal.data.CropInfo;
+import com.cultivate.cropjournal.data.Notable;
 
 /** What the journal window shows, kept between openings until the game closes. */
 final class State {
@@ -13,6 +17,8 @@ final class State {
     JournalScreen.Tab beforeSettings = JournalScreen.Tab.CROPS;
     /** The crop whose page the Crops tab shows, or null for the grid. */
     CropInfo detail;
+    /** Where the crop pages shown were opened from, the last first, for the page's back link. */
+    final Deque<Place> back = new ArrayDeque<>();
     CropInfo pathTarget;
     CropInfo biomeCrop;
     /** The Biomes table is sorted by name instead of by how many crops each biome helps. */
@@ -33,9 +39,21 @@ final class State {
     String editField;
     String editText = "";
 
-    /** The Recommended tab shows pool breeding instead of fixed recipes. */
-    boolean poolBreeding;
+    /** What the Recommended tab shows. */
+    Recommend recommend = Recommend.READY;
     Planner.Sort sort = Planner.Sort.FEWEST_UNWANTED;
+    /** The power tier of notable crops shown, or null for every tier. */
+    Notable.Tier notableTier;
+    /** The notable entry the mouse was on last, which the box under the list describes. */
+    Notable.Entry notableShown;
+    /** The settings page lists every journal backup instead of the newest few. */
+    boolean allBackups;
+
+    enum Recommend {
+        READY,
+        POOLS,
+        NOTABLE
+    }
 
     // The Farm Sim tab.
     CropInfo farmCrop;
@@ -46,11 +64,27 @@ final class State {
     final int[] farmModules = new int[FarmMath.MAX_EEU];
     int farmAmps;
     boolean biomePicker;
+    /** The biome picker lists every biome, grouped by bonus, instead of the crop's top five. */
+    boolean farmAllBiomes;
     /** Farm Sim shows a Crop Manager field instead of the Industrial Farm. */
     boolean farmField;
     final FarmMath.Field field = new FarmMath.Field();
 
     void changed() {
         this.revision++;
+    }
+
+    /** A page to go back to: a tab, the crop page it showed (null for none) and how far it was scrolled. */
+    static final class Place {
+
+        final JournalScreen.Tab tab;
+        final CropInfo detail;
+        final int scroll;
+
+        Place(JournalScreen.Tab tab, CropInfo detail, int scroll) {
+            this.tab = tab;
+            this.detail = detail;
+            this.scroll = scroll;
+        }
     }
 }

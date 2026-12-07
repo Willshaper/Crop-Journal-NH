@@ -9,8 +9,10 @@ import static com.cultivate.cropjournal.client.gui.JournalScreen.tr;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.IntConsumer;
 
 import net.minecraft.client.gui.GuiScreen;
@@ -39,6 +41,13 @@ final class FarmSimPage {
     /** The amperage of the energy hatch in the wiki's optimal setups from ZPM up. */
     private static final int OPTIMAL_AMPS = 64;
     private static final int OPTIMAL_MAX_GAU = 3;
+    /** The biome picker: how far in from the edge, how many columns, and how many biomes before "Show all". */
+    private static final int BIOME_INDENT = 12;
+    private static final int BIOME_COLUMNS = 3;
+    private static final int BIOME_TOP = 5;
+    private static final int FERTILIZER_GAP = 8;
+    /** Amounts under this show a decimal. */
+    private static final double SMALL_AMOUNT = 10.0;
 
     private FarmSimPage() {}
 
@@ -143,7 +152,7 @@ final class FarmSimPage {
         doc.newline();
         biome(doc, crop, s);
 
-        results(doc, crop, FarmMath.simulate(crop, s));
+        results(doc, crop, FarmMath.simulate(crop, s), s.fu > 0);
     }
 
     private static void setField(boolean field) {
@@ -262,11 +271,11 @@ final class FarmSimPage {
                 Style.DETAIL);
             doc.newline();
         }
-        if (result.fertilizerPerHour > 0) {
-            doc.text(
-                tr("field.fertilizerUse", String.format(Locale.ROOT, "%,.0f", result.fertilizerPerHour)),
-                Style.DETAIL);
-            doc.newline();
+        if (result.fertilizerPotencyPerHour > 0) {
+            fertilizers(
+                doc,
+                result.fertilizers,
+                tr("field.fertilizerPotency", String.format(Locale.ROOT, "%,.0f", result.fertilizerPotencyPerHour)));
         }
         doc.text(tr("field.weeds"), Style.HINT);
         doc.newline();
@@ -298,30 +307,128 @@ final class FarmSimPage {
         }
     }
 
+    /**
+     * "Biome: Jungle (+28) change"; opened, chips for the crop's best biome and the one the player stands in, then the
+     * crop's top five biomes, or every biome grouped by bonus.
+     */
     private static void biome(Doc doc, CropInfo crop, FarmMath.Settings s) {
+        BiomeGenBase here = BiomeInfo.current();
         doc.word(tr("farm.biome"), Style.DETAIL);
         String name = s.biome == null ? tr("farm.biomeNone") : s.biome.biomeName;
         if (STATE.farmBiome < 0) name = tr("farm.biomeBest", name);
         doc.word(name, Style.TEXT);
         if (s.biome != null) doc.word("(+" + BiomeInfo.bonus(crop, s.biome) + ")", Style.GOOD);
+        if (s.biome != null && s.biome == here) doc.word(tr("farm.biomeHereNote"), Style.HINT);
         doc.link(tr(STATE.biomePicker ? "farm.biomeDone" : "farm.biomeChange"), () -> {
             STATE.biomePicker = !STATE.biomePicker;
             STATE.changed();
         });
         doc.newline();
         if (!STATE.biomePicker) return;
-        doc.indent(12);
-        doc.link(tr("farm.biomeBestPick"), () -> pickBiome(-1));
+
+        doc.indent(BIOME_INDENT);
+        BiomeGenBase best = bestBiome(crop);
+        if (best != null) {
+            doc.chip(
+                tr("farm.biomeBestChip", best.biomeName, BiomeInfo.bonus(crop, best)),
+                STATE.farmBiome < 0,
+                button -> pickBiome(-1));
+        }
+        int hereIndex = here == null ? -1
+            : BiomeInfo.all()
+                .indexOf(here);
+        if (hereIndex >= 0) {
+            doc.chip(
+                tr("farm.biomeHere", here.biomeName, BiomeInfo.bonus(crop, here)),
+                STATE.farmBiome == hereIndex,
+                button -> pickBiome(hereIndex));
+        }
         doc.newline();
-        List<BiomeGenBase> biomes = new ArrayList<>(BiomeInfo.all());
-        biomes.sort(Comparator.comparingInt((BiomeGenBase b) -> -BiomeInfo.bonus(crop, b)));
-        for (BiomeGenBase biome : biomes) {
-            int index = BiomeInfo.all()
-                .indexOf(biome);
-            doc.link(biome.biomeName + " (+" + BiomeInfo.bonus(crop, biome) + ")", () -> pickBiome(index));
+
+        List<BiomeChoice> choices = biomeChoices(crop);
+        int column = (doc.lineWidth() - BIOME_INDENT) / BIOME_COLUMNS;
+        if (STATE.farmAllBiomes) {
+            int start = 0;
+            while (start < choices.size()) {
+                int bonus = choices.get(start).bonus;
+                int end = start;
+                while (end < choices.size() && choices.get(end).bonus == bonus) end++;
+                doc.word("+" + bonus, Style.GOOD);
+                doc.word(tr(end - start == 1 ? "farm.biomeCountOne" : "farm.biomeCount", end - start), Style.DETAIL);
+                doc.newline();
+                for (int i = start; i < end; i++) {
+                    biomeCell(doc, crop, s, choices.get(i), (i - start) % BIOME_COLUMNS, column, false);
+                }
+                doc.newline();
+                start = end;
+            }
+            doc.link(tr("farm.biomeShowTop", BIOME_TOP), () -> showAllBiomes(false));
+        } else {
+            doc.word(tr("farm.biomeTop", BIOME_TOP), Style.DETAIL);
+            doc.newline();
+            for (int i = 0; i < Math.min(BIOME_TOP, choices.size()); i++) {
+                biomeCell(doc, crop, s, choices.get(i), i % BIOME_COLUMNS, column, true);
+            }
+            doc.newline();
+            if (choices.size() > BIOME_TOP) {
+                doc.link(tr("farm.biomeShowAll", choices.size()), () -> showAllBiomes(true));
+            }
         }
         doc.indent(0);
         doc.newline();
+    }
+
+    /** A biome in the picker, with its bonus for the crop and its place in {@link BiomeInfo#all()}. */
+    private static final class BiomeChoice {
+
+        final BiomeGenBase biome;
+        final int bonus;
+        final int index;
+
+        BiomeChoice(BiomeGenBase biome, int bonus, int index) {
+            this.biome = biome;
+            this.bonus = bonus;
+            this.index = index;
+        }
+    }
+
+    /** Every biome, the best for the crop first, with same-named biomes of the same bonus listed once. */
+    private static List<BiomeChoice> biomeChoices(CropInfo crop) {
+        List<BiomeChoice> choices = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        List<BiomeGenBase> all = BiomeInfo.all();
+        for (int i = 0; i < all.size(); i++) {
+            BiomeGenBase biome = all.get(i);
+            int bonus = BiomeInfo.bonus(crop, biome);
+            if (seen.add(biome.biomeName + '\n' + bonus)) choices.add(new BiomeChoice(biome, bonus, i));
+        }
+        choices.sort(Comparator.comparingInt((BiomeChoice choice) -> -choice.bonus));
+        return choices;
+    }
+
+    /** One biome in the picker's columns: its name, which picks it, and its bonus when asked for. */
+    private static void biomeCell(Doc doc, CropInfo crop, FarmMath.Settings s, BiomeChoice choice, int col, int column,
+        boolean showBonus) {
+        if (col == 0) doc.newline();
+        int left = BIOME_INDENT + col * column;
+        int nameWidth = column - (showBonus ? doc.textWidth("+00") + Doc.SPACING : 0) - 2 * Doc.SPACING;
+        doc.at(left);
+        boolean chosen = s.biome != null && s.biome.biomeName.equals(choice.biome.biomeName)
+            && BiomeInfo.bonus(crop, s.biome) == choice.bonus;
+        if (chosen) {
+            doc.fitted(choice.biome.biomeName, Style.HEADING, nameWidth);
+        } else {
+            doc.fittedLink(choice.biome.biomeName, nameWidth, () -> pickBiome(choice.index));
+        }
+        if (showBonus) {
+            doc.at(left + nameWidth + Doc.SPACING);
+            doc.word("+" + choice.bonus, Style.GOOD);
+        }
+    }
+
+    private static void showAllBiomes(boolean all) {
+        STATE.farmAllBiomes = all;
+        STATE.changed();
     }
 
     private static void pickBiome(int index) {
@@ -330,7 +437,7 @@ final class FarmSimPage {
         STATE.changed();
     }
 
-    private static void results(Doc doc, CropInfo crop, FarmMath.Result result) {
+    private static void results(Doc doc, CropInfo crop, FarmMath.Result result, boolean fertilizerUnit) {
         doc.section(tr("farm.results"));
         for (String problem : result.problems) {
             if ("farm.problem.subSoil".equals(problem)) {
@@ -371,11 +478,46 @@ final class FarmSimPage {
             doc.newline();
         }
         if (result.fertilizerPotency > 0) {
-            doc.text(
-                tr("farm.fertilizerUse", String.format(Locale.ROOT, "%,d", result.fertilizerPotency)),
-                Style.DETAIL);
+            fertilizers(
+                doc,
+                result.fertilizers,
+                tr("farm.fertilizerPotency", String.format(Locale.ROOT, "%,d", result.fertilizerPotency)));
+            doc.text(tr(fertilizerUnit ? "farm.fertilizerUnit" : "farm.fertilizerFluid"), Style.HINT);
             doc.newline();
         }
+    }
+
+    /**
+     * Each fertilizer's icon and how much of it goes in an hour when it is the only kind fed, under a label that
+     * gives the potency needed as tooltip.
+     */
+    private static void fertilizers(Doc doc, List<FarmMath.FertilizerUse> uses, String potency) {
+        if (uses.isEmpty()) {
+            doc.text(potency, Style.DETAIL);
+            doc.newline();
+            return;
+        }
+        doc.word(tr("farm.fertilizerUse"), Style.DETAIL)
+            .tip(potency);
+        doc.newline();
+        for (FarmMath.FertilizerUse use : uses) {
+            String amount = amount(use.perHour) + (use.kind.fluid ? " L" : "");
+            if (!doc.fits(Doc.ICON + Doc.SPACING + doc.textWidth(amount))) doc.newline();
+            Doc.Element icon = doc.item(use.kind.icon);
+            Doc.Element word = doc.word(amount, use.nutrientsLost > 0 ? Style.WARN : Style.TEXT);
+            if (use.nutrientsLost > 0) {
+                String warning = tr("field.fertilizerLow", use.low, use.high, use.nutrientsLost);
+                icon.tip(warning);
+                word.tip(warning);
+            }
+            doc.space(FERTILIZER_GAP);
+        }
+        doc.newline();
+    }
+
+    /** "1,234" for big amounts, "2.5" for small ones. */
+    private static String amount(double value) {
+        return String.format(Locale.ROOT, value < SMALL_AMOUNT ? "%,.1f" : "%,.0f", value);
     }
 
     /** "IV": the lowest voltage tier that carries this much. */

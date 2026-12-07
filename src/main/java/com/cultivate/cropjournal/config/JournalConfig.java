@@ -43,7 +43,7 @@ public class JournalConfig {
     @Config.Name("Auto-Tick Minimum Resistance")
     public static int autoTickMinResistance = 31;
 
-    @Config.Comment("Show a button next to Inventory BogoSorter's sort buttons (or in the corner of chests and the inventory without it) that adds the crops of the scanned seeds there to the journal.")
+    @Config.Comment("Show a button by Inventory BogoSorter's sort buttons (or in the corner of chests and the inventory without it) that adds the crops of the scanned seeds there to the journal.")
     @Config.DefaultBoolean(true)
     @Config.Name("Scan Button in Inventories")
     public static boolean scanButton = true;
@@ -62,4 +62,9 @@ public class JournalConfig {
     @Config.DefaultBoolean(true)
     @Config.Name("Two Cards per Row")
     public static boolean twoCardsPerRow = true;
+
+    @Config.Comment("Mark the crops of the Notable Crops list (Recommended tab) with a small golden dot in the corner of their icons, on every page.")
+    @Config.DefaultBoolean(true)
+    @Config.Name("Mark Notable Crops")
+    public static boolean markNotable = true;
 }

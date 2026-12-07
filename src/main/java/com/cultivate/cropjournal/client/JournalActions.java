@@ -1,9 +1,12 @@
 package com.cultivate.cropjournal.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.event.HoverEvent;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.IChatComponent;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.StatCollector;
 
@@ -17,6 +20,9 @@ import com.gtnewhorizon.cropsnh.utility.CropsNHUtils;
 
 /** What the journal's keys do: find the crop looked at, held or under the mouse, and open or tick it off. */
 public final class JournalActions {
+
+    /** The crop the open key found at its last press outside GUIs, or null. */
+    private static CropInfo lastOpenedOn;
 
     private JournalActions() {}
 
@@ -48,11 +54,17 @@ public final class JournalActions {
             && CropsNHUtils.getSeedData(stack, true, false) != null;
     }
 
-    /** The open key outside GUIs: the page of the crop looked at or the seed held, or the journal. */
+    /**
+     * The open key outside GUIs: the page of the crop looked at or the seed held, or the journal as it was left. The
+     * same crop as at the last press also opens it as it was left, so a player still at their crop sticks gets back
+     * to the page they went on to.
+     */
     static void openLookedAt() {
         CropInfo crop = lookedAt();
         if (crop == null) crop = seedCrop(Minecraft.getMinecraft().thePlayer.getHeldItem());
-        JournalScreen.open(crop);
+        CropInfo page = crop == lastOpenedOn ? null : crop;
+        lastOpenedOn = crop;
+        JournalScreen.open(page);
     }
 
     /** The add key outside GUIs: ticks off the crop looked at, or the scanned seed held. */
@@ -87,7 +99,35 @@ public final class JournalActions {
     }
 
     public static void chat(String text) {
+        send(new ChatComponentText(text));
+    }
+
+    /**
+     * "[Crop Journal] Added: Flax" in chat: the mod's name in gold, then the label and the text in the color, with a
+     * hover text over them when it isn't null. The label may be null.
+     */
+    static void report(String label, String text, EnumChatFormatting color, String hover) {
+        IChatComponent line = new ChatComponentText("");
+        line.appendSibling(
+            colored(StatCollector.translateToLocal("cropjournal.chat.prefix") + " ", EnumChatFormatting.GOLD));
+        IChatComponent rest = colored(label == null ? text : label + " " + text, color);
+        if (hover != null) {
+            rest.getChatStyle()
+                .setChatHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ChatComponentText(hover)));
+        }
+        line.appendSibling(rest);
+        send(line);
+    }
+
+    private static IChatComponent colored(String text, EnumChatFormatting color) {
+        IChatComponent component = new ChatComponentText(text);
+        component.getChatStyle()
+            .setColor(color);
+        return component;
+    }
+
+    private static void send(IChatComponent message) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.thePlayer != null) mc.thePlayer.addChatMessage(new ChatComponentText(text));
+        if (mc.thePlayer != null) mc.thePlayer.addChatMessage(message);
     }
 }

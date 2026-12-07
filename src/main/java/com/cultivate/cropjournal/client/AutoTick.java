@@ -1,12 +1,15 @@
 package com.cultivate.cropjournal.client;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.StatCollector;
 
 import com.cultivate.cropjournal.config.JournalConfig;
@@ -39,15 +42,45 @@ final class AutoTick {
             }
         }
         if (added.isEmpty()) return;
-        JournalActions.chat(StatCollector.translateToLocalFormatted("cropjournal.auto.added", names(added)));
+        reportAdded(added);
     }
 
-    /** Adds the crops of the scanned seeds in the slots (with the stats rule, when on); returns the new ones. */
-    static List<CropInfo> scanStacks(List<Slot> slots) {
-        List<CropInfo> added = new ArrayList<>();
+    /**
+     * Adds the crops of the scanned seeds in the slots (with the stats rule, when on): the new ones, and the crops left
+     * out because none of their seeds there has the stats.
+     */
+    static Scan scanStacks(List<Slot> slots) {
+        Scan scan = new Scan();
         Journal journal = Journal.get();
-        for (Slot slot : slots) check(slot.getStack(), journal, added);
-        return added;
+        Set<CropInfo> tooLow = new LinkedHashSet<>();
+        for (Slot slot : slots) {
+            ItemStack stack = slot.getStack();
+            if (stack != null && JournalConfig.autoTickNeedsStats && !hasStats(stack)) {
+                CropInfo crop = JournalActions.seedCrop(stack);
+                if (crop != null) tooLow.add(crop);
+            } else {
+                check(stack, journal, scan.added);
+            }
+        }
+        for (CropInfo crop : tooLow) if (!journal.has(crop)) scan.belowStats.add(crop);
+        return scan;
+    }
+
+    /** What a scan button found. */
+    static final class Scan {
+
+        final List<CropInfo> added = new ArrayList<>();
+        /** Crops of scanned seeds below the stats rule, not in the journal. */
+        final List<CropInfo> belowStats = new ArrayList<>();
+    }
+
+    /** "[Crop Journal] Added: Flax, Cotton" in green. */
+    static void reportAdded(List<CropInfo> added) {
+        JournalActions.report(
+            StatCollector.translateToLocal("cropjournal.chat.added"),
+            names(added),
+            EnumChatFormatting.GREEN,
+            null);
     }
 
     /** "Wheat, Carrot, Potato, and 4 more". */

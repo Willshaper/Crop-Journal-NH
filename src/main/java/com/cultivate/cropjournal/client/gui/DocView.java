@@ -64,6 +64,15 @@ final class DocView extends Widget<DocView> implements Interactable, IFocusedWid
         this.scroll = 0;
     }
 
+    int scroll() {
+        return this.scroll;
+    }
+
+    /** Scrolls to the position, kept within the page once it is laid out. */
+    void scrollTo(int scroll) {
+        this.scroll = scroll;
+    }
+
     @Override
     public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
         int width = getArea().width;
@@ -85,14 +94,34 @@ final class DocView extends Widget<DocView> implements Interactable, IFocusedWid
         boolean inside = isHovering() && mouseX >= 0 && mouseY >= 0 && mouseX < contentWidth && mouseY < height;
         Doc.Element found = null;
 
+        // With the mouse on an element stuck to the bottom, nothing under it is hovered.
+        for (Doc.Element element : this.doc.elements) {
+            if (!element.stickBottom) continue;
+            int shownY = stuckY(element, height);
+            if (inside && mouseX >= element.x
+                && mouseX < element.x + element.w
+                && mouseY + this.scroll >= shownY
+                && mouseY + this.scroll < shownY + element.h) inside = false;
+        }
+
         Stencil.apply(0, 0, width, height, context);
         GL11.glPushMatrix();
         GL11.glTranslatef(0f, -this.scroll, 0f);
         for (Doc.Element element : this.doc.elements) {
-            if (element.y + element.h < this.scroll || element.y > this.scroll + height) continue;
+            if (element.stickBottom || element.y + element.h < this.scroll || element.y > this.scroll + height)
+                continue;
             boolean over = inside && element.contains(mouseX, mouseY + this.scroll);
             if (over && (element.click != null || element.tooltip != null)) found = element;
+            if (over && element.hover != null) element.hover.run();
             element.draw(over);
+        }
+        // Drawn last, over the rest.
+        for (Doc.Element element : this.doc.elements) {
+            if (!element.stickBottom) continue;
+            GL11.glPushMatrix();
+            GL11.glTranslatef(0f, stuckY(element, height) - element.y, 0f);
+            element.draw(false);
+            GL11.glPopMatrix();
         }
         GL11.glPopMatrix();
         Stencil.remove();
@@ -103,6 +132,11 @@ final class DocView extends Widget<DocView> implements Interactable, IFocusedWid
             int barY = (height - barHeight) * this.scroll / maxScroll;
             GuiDraw.drawRect(width - SCROLLBAR_WIDTH, barY, SCROLLBAR_WIDTH, barHeight, Style.SCROLLBAR);
         }
+    }
+
+    /** Where an element that sticks to the bottom shows: its own place, or the bottom of the view above it. */
+    private int stuckY(Doc.Element element, int height) {
+        return Math.min(element.y, this.scroll + height - element.h);
     }
 
     @Override

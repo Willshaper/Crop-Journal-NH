@@ -13,6 +13,7 @@ import net.minecraftforge.fluids.FluidRegistry;
 
 import com.cultivate.cropjournal.data.BiomeInfo;
 import com.cultivate.cropjournal.data.CropInfo;
+import com.cultivate.cropjournal.data.Fertilizers;
 import com.gtnewhorizon.cropsnh.api.IPotencyData;
 import com.gtnewhorizon.cropsnh.blocks.BlockAdvancedHarvestingUnit;
 import com.gtnewhorizon.cropsnh.blocks.BlockEnvironmentalEnhancementUnit;
@@ -25,6 +26,7 @@ import com.gtnewhorizon.cropsnh.handler.ConfigurationHandler;
 import com.gtnewhorizon.cropsnh.items.ItemEnvironmentalModule;
 import com.gtnewhorizon.cropsnh.tileentity.TileEntityCropSticks;
 import com.gtnewhorizon.cropsnh.tileentity.multi.MTEIndustrialFarm;
+import com.gtnewhorizon.cropsnh.tileentity.singleblock.MTECropManager;
 
 import gregtech.api.enums.GTValues;
 
@@ -104,6 +106,23 @@ public final class FarmMath {
         }
     }
 
+    /** A fertilizer and how much of it the farm goes through in an hour when it is the only kind fed. */
+    public static final class FertilizerUse {
+
+        public final Fertilizers.Kind kind;
+        public final double perHour;
+        /** For an item that keeps sticks under full fertilizer: the least and most a stick holds; else 0. */
+        public int low;
+        public int high;
+        /** How many fewer nutrients a stick fed only this gets than the results show; 0 for none. */
+        public int nutrientsLost;
+
+        FertilizerUse(Fertilizers.Kind kind, double perHour) {
+            this.kind = kind;
+            this.perHour = perHour;
+        }
+    }
+
     /** The farm's numbers. */
     public static final class Result {
 
@@ -116,6 +135,7 @@ public final class FarmMath {
         public int waterPotency;
         public int waterLiters;
         public int fertilizerPotency;
+        public final List<FertilizerUse> fertilizers = new ArrayList<>();
         public final List<Drop> drops = new ArrayList<>();
         /** Lang keys of what keeps the farm from running as set up. */
         public final List<String> problems = new ArrayList<>();
@@ -151,7 +171,8 @@ public final class FarmMath {
         public double secondsPerHarvest;
         public double eut;
         public double waterLitersPerHour;
-        public double fertilizerPerHour;
+        public double fertilizerPotencyPerHour;
+        public final List<FertilizerUse> fertilizers = new ArrayList<>();
         public final List<Drop> drops = new ArrayList<>();
         public final List<String> problems = new ArrayList<>();
 
@@ -186,11 +207,14 @@ public final class FarmMath {
 
         Set<BiomeDictionary.Type> tags = settings.biome == null ? EnumSet.noneOf(BiomeDictionary.Type.class)
             : BiomeInfo.tags(settings.biome);
+        int liked = BiomeInfo.liked(crop, tags);
+        float rainfall = settings.biome == null ? 0f : settings.biome.rainfall;
+        int waterStorage = field.water ? TileEntityCropSticks.MAX_WATER_BONUS_AT : 0;
         result.nutrients = TileEntityCropSticks.getNutrientsPerCycle(
-            BiomeInfo.liked(crop, tags),
-            settings.biome == null ? 0f : settings.biome.rainfall,
+            liked,
+            rainfall,
             field.sky,
-            field.water ? TileEntityCropSticks.MAX_WATER_BONUS_AT : 0,
+            waterStorage,
             field.fertilizer ? TileEntityCropSticks.MAX_FERTILIZER_BONUS_AT : 0);
         result.growthRate = TileEntityCropSticks.getGrowthRate(result.nutrients, crop.tier, settings.growth);
         result.progressPerTick = (int) (result.growthRate * ConfigurationHandler.growthMultiplier);
@@ -209,7 +233,37 @@ public final class FarmMath {
                 result.waterLitersPerHour = potency / water.getPotency() * water.getUnitsConsumedPerApplication();
             }
         }
-        if (field.fertilizer) result.fertilizerPerHour = sticks * GROWTH_TICKS_PER_HOUR;
+        if (field.fertilizer) {
+            // A stick uses one fertilizer a growth tick, and the manager looks at every stick several times in one.
+            result.fertilizerPotencyPerHour = sticks * GROWTH_TICKS_PER_HOUR;
+            for (Fertilizers.Kind kind : Fertilizers.fluids()) {
+                IPotencyData data = kind.potency;
+                result.fertilizers.add(
+                    new FertilizerUse(
+                        kind,
+                        result.fertilizerPotencyPerHour / data.getPotency() * data.getUnitsConsumedPerApplication()));
+            }
+            for (Fertilizers.Kind kind : Fertilizers.items()) {
+                IPotencyData data = kind.potency;
+                // MTECropManager.applyFertilizer: an item goes on once a stick is down to the threshold, and what
+                // would go past the item's cap is lost.
+                int cap = data.getMaxStorage(MTECropManager.FERTILIZER_CAP);
+                int threshold = Math.max(cap / 2, cap - data.getPotency() / 2);
+                int added = Math.min(cap, threshold + data.getPotency()) - threshold;
+                if (added <= 0) continue;
+                FertilizerUse use = new FertilizerUse(
+                    kind,
+                    result.fertilizerPotencyPerHour / added * data.getUnitsConsumedPerApplication());
+                int nutrients = TileEntityCropSticks
+                    .getNutrientsPerCycle(liked, rainfall, field.sky, waterStorage, threshold);
+                if (nutrients < result.nutrients) {
+                    use.low = threshold;
+                    use.high = threshold + added;
+                    use.nutrientsLost = result.nutrients - nutrients;
+                }
+                result.fertilizers.add(use);
+            }
+        }
 
         if (result.progressPerTick <= 0) {
             result.problems.add("farm.problem.nutrients");
@@ -307,6 +361,15 @@ public final class FarmMath {
         }
         if (settings.fertilizer || settings.fu > 0) {
             result.fertilizerPotency = (int) Math.ceil(BlockSeedBed.getFertilizerConsumption(tier) * ocMultiplier);
+            // The farm takes fertilizer only as a fluid, and with a Fertilization Unit only what CropsNH lists for it.
+            for (Fertilizers.Kind kind : settings.fu > 0 ? Fertilizers.unitFluids() : Fertilizers.fluids()) {
+                IPotencyData data = kind.potency;
+                int applications = (int) Math.ceil(result.fertilizerPotency / (double) data.getPotency());
+                result.fertilizers.add(
+                    new FertilizerUse(
+                        kind,
+                        (double) applications * data.getUnitsConsumedPerApplication() * CYCLES_PER_HOUR));
+            }
         }
 
         if (result.growthRate <= 0) {

@@ -21,6 +21,9 @@ final class Style {
 
     private static final int OPAQUE = 0xFF000000;
     private static final int HOVER_STEP = 16;
+    private static final String[] NOTABLE_DOT = { " ### ", "#hoo#", "#oos#", "#oss#", " ### " };
+    /** How wide and high the notable dot is. */
+    static final int NOTABLE_DOT_SIZE = 5;
 
     static ColorScheme scheme;
     static int TEXT;
@@ -236,6 +239,22 @@ final class Style {
 
     private static boolean isLight() {
         return scheme == ColorScheme.FIELD_JOURNAL;
+    }
+
+    /** The golden dot that marks a notable crop, from its top left corner: # outline, h highlight, o fill, s shade. */
+    static void notableDot(int x, int y) {
+        for (int row = 0; row < NOTABLE_DOT.length; row++) {
+            for (int column = 0; column < NOTABLE_DOT[row].length(); column++) {
+                int color = switch (NOTABLE_DOT[row].charAt(column)) {
+                    case '#' -> 0xFF5A3D00;
+                    case 'h' -> 0xFFFFF2B0;
+                    case 'o' -> 0xFFF2C230;
+                    case 's' -> 0xFFC08A10;
+                    default -> 0;
+                };
+                if (color != 0) GuiDraw.drawRect(x + column, y + row, 1, 1, color);
+            }
+        }
     }
 
     /** Draws a sprite from the block texture sheet, such as a crop's growth stage. */

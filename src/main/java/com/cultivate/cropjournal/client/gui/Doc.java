@@ -9,9 +9,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.item.ItemStack;
 
+import org.lwjgl.opengl.GL11;
+
 import com.cleanroommc.modularui.drawable.GuiDraw;
 import com.cleanroommc.modularui.screen.RichTooltip;
+import com.cultivate.cropjournal.config.JournalConfig;
 import com.cultivate.cropjournal.data.CropInfo;
+import com.cultivate.cropjournal.data.Notable;
 
 /**
  * A page of the journal, laid out left to right in lines that wrap at the page width: text, crop and item icons,
@@ -34,6 +38,10 @@ public final class Doc {
     private static final int CHIP_PADDING = 2;
     private static final int CHIP_GAP = 2;
     private static final int SEGMENT_HEIGHT = 10;
+    /** The room between a group's frame and its tiles ({@link #framedCrop}, {@link #frame}). */
+    static final int FRAME_PAD = 2;
+    /** Text drawn on a block, white like an item's count whatever the color scheme. */
+    private static final int LABEL_ON_BLOCK = 0xFFFFFFFF;
     private static final String ELLIPSIS = "...";
 
     final int width;
@@ -116,6 +124,16 @@ public final class Doc {
         Text link = new Text(text, Style.LINK);
         link.underline = true;
         return place(link).onClick(onClick);
+    }
+
+    /** How wide lines are where things are laid out now: inside the open card, or the page. */
+    int lineWidth() {
+        return this.right - this.base;
+    }
+
+    /** Whether something this wide fits on the rest of the line, or the line has nothing yet past its indent. */
+    boolean fits(int width) {
+        return this.x <= this.indent || this.x + width <= this.right;
     }
 
     Doc space(int pixels) {
@@ -255,8 +273,8 @@ public final class Doc {
     /**
      * Item tiles stacked down the right edge of the open card from the next line on, such as the blocks a stick sits
      * on, a null item leaving its tile empty; and, when beside isn't null, a sign tile left of the first one with its
-     * label under it, such as a torch over "≤8". The lines after it wrap before the tiles. Returns the stacked tiles,
-     * then the sign.
+     * label on it, such as a glowstone block marked "≤8". The lines after it wrap before the tiles. Returns the stacked
+     * tiles, then the sign.
      */
     List<Element> sideTiles(ItemStack[] stacks, ItemStack beside, String besideLabel) {
         newline();
@@ -301,27 +319,30 @@ public final class Doc {
         return tile;
     }
 
-    /**
-     * A tile with a label under it, as wide as the label: a sign, such as a torch for light, not a block to look up.
-     */
+    /** A tile with a short label on it, such as glowstone marked "≤8" for light: a sign, not a block to look up. */
     private Element sign(ItemStack shown, String label) {
         Element sign = new Element() {
 
             @Override
             void draw(boolean hovered) {
-                int tileX = this.x + (this.w - TILE) / 2;
-                Style.tile(tileX, this.y, TILE, false, false);
-                GuiDraw.drawItem(shown, tileX + 1, this.y + 1, ICON, ICON, 0);
-                Doc.this.font.drawString(
-                    label,
-                    this.x + (this.w - Doc.this.textWidth(label)) / 2,
-                    this.y + TILE + LINE_GAP + (TILE - TEXT_HEIGHT) / 2 + 1,
-                    Style.TEXT,
-                    false);
+                Style.tile(this.x, this.y, TILE, false, false);
+                GuiDraw.drawItem(shown, this.x + 1, this.y + 1, ICON, ICON, 0);
+                // On top of the block like an item's count: shadowed, and narrowed to fit the tile when long.
+                int width = textWidth(label);
+                float scale = Math.min(1f, (TILE - 2) / (float) width);
+                GL11.glPushAttrib(GL11.GL_ENABLE_BIT);
+                GL11.glDisable(GL11.GL_LIGHTING);
+                GL11.glDisable(GL11.GL_DEPTH_TEST);
+                GL11.glPushMatrix();
+                GL11.glTranslatef(this.x + TILE / 2f, this.y + TILE / 2f, 0f);
+                GL11.glScalef(scale, scale, 1f);
+                Doc.this.font.drawStringWithShadow(label, -width / 2, -(TEXT_HEIGHT - 1) / 2, LABEL_ON_BLOCK);
+                GL11.glPopMatrix();
+                GL11.glPopAttrib();
             }
         };
-        sign.w = Math.max(TILE, textWidth(label));
-        sign.h = TILE + LINE_GAP + TILE;
+        sign.w = TILE;
+        sign.h = TILE;
         return sign;
     }
 
@@ -336,6 +357,13 @@ public final class Doc {
         if (textWidth(text) <= maxWidth) return label(text, color, maxWidth);
         String cut = this.font.trimStringToWidth(text, maxWidth - textWidth(ELLIPSIS)) + ELLIPSIS;
         return label(cut, color, maxWidth).tip(text);
+    }
+
+    /** A link cut to the width with "..." when it is longer, and the whole text as tooltip then. */
+    Element fittedLink(String text, int maxWidth, Runnable onClick) {
+        if (textWidth(text) <= maxWidth) return link(text, onClick);
+        String cut = this.font.trimStringToWidth(text, maxWidth - textWidth(ELLIPSIS)) + ELLIPSIS;
+        return link(cut, onClick).tip(text);
     }
 
     /** Small boxed words, wrapped in rows inside the width; the marked ones are outlined in the good color. */
@@ -417,6 +445,58 @@ public final class Doc {
     /** A crop icon on a tile, outlined when the crop is in the journal. */
     Element crop(CropInfo crop, boolean obtained) {
         return place(new CropIcon(crop, obtained));
+    }
+
+    /**
+     * A crop icon with room above and below for a group's {@link #frame}, and without the notable dot, for a page where
+     * every crop is notable.
+     */
+    Element framedCrop(CropInfo crop, boolean obtained) {
+        CropIcon icon = new CropIcon(crop, obtained);
+        icon.inset = FRAME_PAD;
+        icon.h = TILE + 2 * FRAME_PAD;
+        icon.dot = false;
+        return place(icon);
+    }
+
+    /**
+     * A tray in the card colors behind tiles from {@link #framedCrop} that were placed one after another. Where they
+     * wrap onto the next line, the tray stays open on the right at the end of the line and on the left where the group
+     * goes on, so it still reads as one group.
+     */
+    void frame(List<Element> tiles) {
+        if (tiles.isEmpty()) return;
+        Element frame = new Element() {
+
+            @Override
+            void draw(boolean hovered) {
+                int first = 0;
+                while (first < tiles.size()) {
+                    int last = first;
+                    while (last + 1 < tiles.size() && tiles.get(last + 1).y == tiles.get(first).y) last++;
+                    Element start = tiles.get(first);
+                    Element end = tiles.get(last);
+                    boolean openLeft = first > 0;
+                    boolean openRight = last < tiles.size() - 1;
+                    int left = start.x - FRAME_PAD;
+                    int right = end.x + end.w + FRAME_PAD;
+                    int top = start.y;
+                    int bottom = start.y + start.h;
+                    // Corners are left out, as in the journal's other boxes.
+                    int lineLeft = openLeft ? left : left + 1;
+                    int lineRight = openRight ? right : right - 1;
+                    GuiDraw.drawRect(left, top + 1, right - left, bottom - top - 2, Style.CARD_FILL);
+                    GuiDraw.drawRect(lineLeft, top, lineRight - lineLeft, 1, Style.CARD_BORDER);
+                    GuiDraw.drawRect(lineLeft, bottom - 1, lineRight - lineLeft, 1, Style.CARD_BORDER);
+                    if (!openLeft) GuiDraw.drawRect(left, top + 1, 1, bottom - top - 2, Style.CARD_BORDER);
+                    if (!openRight) GuiDraw.drawRect(right - 1, top + 1, 1, bottom - top - 2, Style.CARD_BORDER);
+                    first = last + 1;
+                }
+            }
+        };
+        // Drawn whenever the page is, behind the tiles; where it goes is only known once the lines are laid out.
+        frame.h = Integer.MAX_VALUE / 2;
+        this.elements.add(this.elements.indexOf(tiles.get(0)), frame);
     }
 
     Element sprite(net.minecraft.util.IIcon icon) {
@@ -546,6 +626,10 @@ public final class Doc {
         ItemStack stack;
         /** What NEI's copy-name key copies instead of the item's name, or null. */
         String copyName;
+        /** Runs every frame the mouse is over this, before it is drawn, or null. */
+        Runnable hover;
+        /** Stays in view at the bottom of the page, over what is there, while its own place is further down. */
+        boolean stickBottom;
 
         abstract void draw(boolean hovered);
 
@@ -573,6 +657,11 @@ public final class Doc {
 
         Element onClick(IntConsumer onClick) {
             this.click = onClick;
+            return this;
+        }
+
+        Element onHover(Runnable onHover) {
+            this.hover = onHover;
             return this;
         }
     }
@@ -708,6 +797,9 @@ public final class Doc {
 
         private final CropInfo crop;
         private final boolean owned;
+        /** Empty space above and below the tile. */
+        int inset;
+        boolean dot = true;
 
         CropIcon(CropInfo crop, boolean owned) {
             this.crop = crop;
@@ -721,8 +813,12 @@ public final class Doc {
 
         @Override
         void draw(boolean hovered) {
-            Style.tile(this.x, this.y, TILE, this.owned, hovered && this.click != null);
-            Style.drawBlockIcon(this.crop.icon(), this.x + 1, this.y + 1, ICON);
+            int y = this.y + this.inset;
+            Style.tile(this.x, y, TILE, this.owned, hovered && this.click != null);
+            Style.drawBlockIcon(this.crop.icon(), this.x + 1, y + 1, ICON);
+            if (this.dot && JournalConfig.markNotable && Notable.isNotable(this.crop)) {
+                Style.notableDot(this.x + TILE - 1 - Style.NOTABLE_DOT_SIZE, y + 1);
+            }
         }
     }
 }

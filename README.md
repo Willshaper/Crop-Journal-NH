@@ -13,7 +13,7 @@ always matches the crops, recipes and soils of your pack version.
 
 Open it with the *Open Crop Journal* key (unbound at first: set it in Controls, under Crop Journal) or `/cropjournal`.
 Looking at a planted crop, holding a scanned seed or hovering one in an inventory or NEI, the key opens that crop's
-page.
+page. Press it again at the same crop and the journal opens where you left it.
 
 ### Crops
 
@@ -27,8 +27,14 @@ bred from and what it breeds into.
 
 *Fixed recipes* lists every recipe you have all the parents of. *Pool breeding* lists the pairs of your crops on the
 stick setup that plants the most new crops, sorted by fewest unwanted crops, fastest, or only new. The tiles on the
-right of a card are the topsoil and the sub-soil block under it (empty when any block will do); a torch marks a light
-rule, such as ≤9.
+right of a card are the topsoil and the sub-soil block under it (empty when any block will do). When the light
+matters, a glowstone block with the light rule on it, such as ≤9, sits beside them.
+
+*Notable crops* lists the crops worth having at each power tier, after the GTNH wiki's
+[Notable Crops by Power Tier](https://wiki.gtnewhorizons.com/wiki/CropsNH#Notable_Crops_by_Power_Tier). Each tier is
+one list of tiles: groups such as the bonsais or the stone lilies first, each in a frame, then single crops. Hover a
+crop and the box under the list says what it makes and why it's worth having. Click one to open its page, or right-click
+one you don't have for its breeding path. A small golden dot marks these crops on the other pages.
 
 ![Fixed recipes on the Recommended page](docs/recommended.png)
 
@@ -42,20 +48,32 @@ and how likely it is. *Ready* marks the steps you have both parents for.
 ### Biomes and Farm Sim
 
 *Biomes* shows the biomes a crop grows best in, with the humidity bonus. *Farm Sim* works out what an Industrial Farm
-of a crop makes, with the best setup for it.
+or a Crop Manager's field of one crop makes, with the best setup for it. It also shows how much of each fertilizer the
+farm uses in an hour if that's the only kind you feed it: fluids for the Industrial Farm, which takes no items, and
+fluids and items for a Crop Manager. The biome picker offers the crop's best biome, the one you're standing in and the
+crop's top five, or every biome grouped by bonus.
 
 ### Settings
 
 Recipe cards sit two per row when the journal is wide enough; *Two cards per row* in the settings (gear button)
-switches that off. The settings page also has the color schemes and the auto-tick options.
+switches that off, and *Mark notable crops* turns off the golden dots. The settings page also has the color schemes and the
+auto-tick options.
+
+### Backups
+
+The journal backs itself up at most once an hour while it changes, and keeps the newest 50 backups, in
+`config/cropjournal/backups/`. *Backups* in the settings lists them with how many crops each has and what restoring it
+would bring back or take out. *Restore* puts one back after backing up the journal as it is, so a restore can be
+undone too, and *Back up now* saves one any time.
 
 ## Adding crops
 
 - By hand: right-click a crop on the Crops page, the *I have it* button on a Pathfinder step, or `/cropjournal add <crop>`.
 - With the *Add Crop to Journal* key (unbound at first): the crop you look at, the scanned seed you hold, or the one
   under the mouse in an inventory or NEI. Breed a new plant, press the key, and it's in.
-- With the seed button next to the sort buttons of chests and your inventory: it adds the crops of the scanned seeds
-  there.
+- With the seed button by the sort buttons of chests and your inventory: it adds the crops of the scanned seeds
+  there. With *Only seeds with these stats* on, it also names the crops it skipped because their seeds are below
+  those stats.
 - Automatically (off by default): scanned seeds in your inventory, or in containers you open. Auto-tick only ever adds
   crops, and can require minimum stats.
 
@@ -66,8 +84,8 @@ in the settings keeps a single one.
 
 - **NEI** (optional): NEI's keys work on crop and block icons in the journal (R for recipes, U for uses, A to bookmark;
   Ctrl+C copies the crop's name). Hold Alt for the key hints, as in NEI.
-- **[CropsNH Analyzer](https://github.com/Willshaper/CropsNH-Analyzer)** 1.1.2 or later (optional): the Waila tooltip
-  of a crop marks the ones that aren't in your journal yet.
+- **[CropsNH Analyzer](https://github.com/Willshaper/CropsNH-Analyzer)** 1.1.2 or later (optional): its Waila tooltip
+  marks crops that aren't in your journal yet, both planted crops and the ones a cross crop stick can grow.
 
 ## Requirements
 
@@ -81,7 +99,8 @@ put it in your instance's `mods` folder.
 
 ## Credits
 
-The features follow [Cropdex](https://cropdex.telokis.fr), the CropsNH web tracker, brought into the game.
+The features follow [Cropdex](https://cropdex.telokis.fr), the CropsNH web tracker, brought into the game. The
+notable crops follow the [GTNH wiki's list](https://wiki.gtnewhorizons.com/wiki/CropsNH#Notable_Crops_by_Power_Tier).
 
 ## License
 

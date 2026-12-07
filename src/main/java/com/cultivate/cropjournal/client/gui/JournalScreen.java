@@ -3,11 +3,13 @@ package com.cultivate.cropjournal.client.gui;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.StringJoiner;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
@@ -29,6 +31,7 @@ import com.cultivate.cropjournal.breeding.Planner;
 import com.cultivate.cropjournal.client.ClientTickHandler;
 import com.cultivate.cropjournal.config.JournalConfig;
 import com.cultivate.cropjournal.data.CropInfo;
+import com.cultivate.cropjournal.data.Notable;
 import com.cultivate.cropjournal.journal.Journal;
 
 /**
@@ -42,8 +45,10 @@ public final class JournalScreen {
     private static final int MARGIN = 12;
     private static final int PADDING = 6;
     private static final int ROW = 14;
-    /** The light tile's sign. */
-    private static final ItemStack TORCH = new ItemStack(Blocks.torch);
+    /** How many pages the crop page's back link remembers. */
+    private static final int MAX_BACK = 32;
+    /** The light sign's block. */
+    private static final ItemStack GLOWSTONE = new ItemStack(Blocks.glowstone);
     /** The gear button's icon, one string per pixel row. */
     /** Even in size like the button, so it sits in the middle with the same gap on every side. */
     private static final String[] GEAR = { "    ##    ", " #  ##  # ", "  ######  ", "  ######  ", "####  ####",
@@ -83,6 +88,7 @@ public final class JournalScreen {
         if (crop != null) {
             STATE.tab = Tab.CROPS;
             STATE.detail = crop;
+            STATE.back.clear();
             STATE.changed();
         }
         Style.use(JournalConfig.colorScheme);
@@ -160,7 +166,12 @@ public final class JournalScreen {
         doc.word(tr("title"), Style.HEADING);
         doc.space(4);
         for (Tab tab : Tab.values()) {
-            if (tab != Tab.SETTINGS) doc.chip(tab.label(), STATE.tab == tab, button -> showTab(tab));
+            if (tab == Tab.SETTINGS) continue;
+            doc.chip(tab.label(), STATE.tab == tab, button -> {
+                // The Crops tab always opens on the crop grid, not on the crop page shown last.
+                if (tab == Tab.CROPS) STATE.detail = null;
+                showTab(tab);
+            });
         }
         return doc;
     }
@@ -198,18 +209,57 @@ public final class JournalScreen {
     }
 
     void showTab(Tab tab) {
-        if (STATE.tab == tab && tab == Tab.CROPS) STATE.detail = null;
+        // Going to the settings and back keeps the crop page's way back.
+        if (tab != Tab.SETTINGS && STATE.tab != Tab.SETTINGS) STATE.back.clear();
         STATE.tab = tab;
         this.search.setStringValue("");
         this.body.scrollToTop();
         STATE.changed();
     }
 
+    /** Opens the crop's page; its back link returns to the page shown now, scrolled as it is. */
     void showDetail(CropInfo crop) {
+        if (STATE.tab != Tab.CROPS || STATE.detail != crop) {
+            // Another tab still knows the crop page shown last, which isn't where this one was opened from.
+            CropInfo from = STATE.tab == Tab.CROPS ? STATE.detail : null;
+            STATE.back.push(new State.Place(STATE.tab, from, this.body.scroll()));
+            while (STATE.back.size() > MAX_BACK) STATE.back.removeLast();
+        }
         STATE.tab = Tab.CROPS;
         STATE.detail = crop;
         this.body.scrollToTop();
         STATE.changed();
+    }
+
+    /** Back from a crop page to the page it was opened from, or to the crop grid. */
+    void back() {
+        State.Place place = STATE.back.poll();
+        if (place == null) {
+            STATE.detail = null;
+            this.body.scrollToTop();
+        } else {
+            STATE.tab = place.tab;
+            STATE.detail = place.detail;
+            this.body.scrollTo(place.scroll);
+        }
+        STATE.changed();
+    }
+
+    /** "< All crops", "< Notable crops", "< Ferrofern": where {@link #back()} goes. */
+    String backLabel() {
+        State.Place place = STATE.back.peek();
+        if (place == null || place.tab == Tab.CROPS && place.detail == null) return tr("detail.back");
+        String name;
+        if (place.detail != null) {
+            name = place.detail.name();
+        } else if (place.tab == Tab.RECOMMEND) {
+            name = tr(
+                "rec.mode." + STATE.recommend.name()
+                    .toLowerCase(Locale.ROOT));
+        } else {
+            name = place.tab.label();
+        }
+        return tr("detail.backTo", name);
     }
 
     void showPath(CropInfo crop) {
@@ -258,25 +308,33 @@ public final class JournalScreen {
 
     /** A crop's icon, outlined when it is in the journal, with its name and status as tooltip. */
     Doc.Element cropBadge(Doc doc, CropInfo crop) {
+        return cropTip(doc.crop(crop, journal().has(crop)), crop);
+    }
+
+    /** The crop's name and status as the icon's tooltip. */
+    Doc.Element cropTip(Doc.Element icon, CropInfo crop) {
         boolean has = journal().has(crop);
-        return doc.crop(crop, has)
-            .tip(t -> {
-                t.addLine(crop.name());
-                t.addLine(
-                    Style.hint(tr("crop.tier", crop.tier) + "  " + (has ? tr("crop.obtained") : tr("crop.missing"))));
-            });
+        return icon.tip(t -> {
+            t.addLine(crop.name());
+            t.addLine(Style.hint(tr("crop.tier", crop.tier) + "  " + (has ? tr("crop.obtained") : tr("crop.missing"))));
+            if (JournalConfig.markNotable && Notable.isNotable(crop)) {
+                StringJoiner tiers = new StringJoiner(", ");
+                for (Notable.Tier tier : Notable.tiers(crop)) tiers.add(RecommendPage.tierName(tier));
+                t.addLine(EnumChatFormatting.GOLD + tr("crop.notable", tiers));
+            }
+        });
     }
 
     /**
      * The stick's topsoil block over its subsoil block as tiles at the right of the card, the subsoil one empty when
-     * any block will do, and a torch marked "≤8" beside the topsoil when the light matters.
+     * any block will do, and when the light matters, a glowstone block marked "≤8" beside the topsoil.
      */
     static void setupTiles(Doc doc, Breeder.Setup setup, int[] lightWindow) {
         ItemStack subSoil = setup.subSoil.isNone() ? null : setup.subSoil.stack;
         String light = lightWindow == null ? "" : CropInfo.lightText(lightWindow[0], lightWindow[1]);
         List<Doc.Element> tiles = doc.sideTiles(
             new ItemStack[] { setup.topsoil.stack, subSoil },
-            light.isEmpty() ? null : TORCH,
+            light.isEmpty() ? null : GLOWSTONE,
             light.isEmpty() ? null : lightLabel(lightWindow[0], lightWindow[1]));
         tiles.get(0)
             .tip(t -> t.addLine(Style.hint(tr("setup.topsoilTip"))));

@@ -42,15 +42,11 @@ final class DetailPage {
         Journal journal = screen.journal();
         boolean has = journal.has(crop);
 
-        doc.link(tr("detail.back"), () -> {
-            STATE.detail = null;
-            STATE.changed();
-        })
+        doc.link(screen.backLabel(), screen::back)
             .tip(tr("detail.backTip"));
         doc.onKey((character, keyCode) -> {
             if (keyCode != Keyboard.KEY_BACK) return false;
-            STATE.detail = null;
-            STATE.changed();
+            screen.back();
             return true;
         });
         doc.newline();
@@ -158,6 +154,7 @@ final class DetailPage {
             doc.chip(Crops.poolName(pool), false, button -> {
                 STATE.pool = index + 1;
                 STATE.detail = null;
+                STATE.back.clear();
                 screen.scrollToTop();
                 STATE.changed();
             })
