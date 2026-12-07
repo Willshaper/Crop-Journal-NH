@@ -44,6 +44,8 @@ public final class Planner {
     private static Plan plan;
     private static Future<Plan> pending;
     private static BitSet pendingFor;
+    /** The journal a plan failed for, so the same failure isn't worked out and logged again every frame. */
+    private static BitSet failedFor;
 
     private Planner() {}
 
@@ -60,11 +62,12 @@ public final class Planner {
                 if (done.obtained.equals(pendingFor)) plan = done;
             } catch (Exception e) {
                 CropJournal.LOG.error("could not work out the breeding plan", e);
+                failedFor = pendingFor;
             }
             pending = null;
             if (plan != null && plan.obtained.equals(obtained)) return plan;
         }
-        if (pending == null) {
+        if (pending == null && !obtained.equals(failedFor)) {
             // Built here, on the client thread, before the worker reads it.
             Crops.get()
                 .conditions();

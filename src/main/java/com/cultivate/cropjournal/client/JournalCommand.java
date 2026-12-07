@@ -51,6 +51,10 @@ final class JournalCommand extends CommandBase {
         boolean add = ADD.equalsIgnoreCase(args[0]);
         boolean remove = REMOVE.equalsIgnoreCase(args[0]);
         String name = join(args, add || remove ? 1 : 0);
+        if (name.isEmpty()) {
+            JournalActions.chat(StatCollector.translateToLocal(getCommandUsage(sender)));
+            return;
+        }
         CropInfo crop = find(name);
         if (crop == null) {
             JournalActions.chat(StatCollector.translateToLocalFormatted("cropjournal.command.unknown", name));

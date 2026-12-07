@@ -28,9 +28,8 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 /**
  * Marks the crop sticks of the new crops the chat line names, so they are easy to find in a field: a soft golden box
  * around them, a short beam of light rising about a block above the crop, or both ({@link NewCropMark}). A glow lasts
- * until the crop is in the journal, the sticks are
- * broken or the server says they hold something else. Drawn
- * like FindIt's block highlight: plain GL after the world, with every GL setting put back afterwards.
+ * until the crop is in the journal, the sticks are broken or the server says they hold something else. Drawn like
+ * FindIt's block highlight: plain GL after the world, with every GL setting put back afterwards.
  */
 public final class CropGlow {
 
@@ -197,8 +196,7 @@ public final class CropGlow {
 
     /**
      * A square column of light around (x, z) from bottom to top, turned by the angle, brightest at the bottom and gone
-     * at
-     * the top, with bands of light moving up it as rise goes from 0 to 1.
+     * at the top, with bands of light moving up it as rise goes from 0 to 1.
      */
     private static void beam(double x, double bottom, double z, double top, double radius, double angle, float alpha,
         double rise, float red, float green, float blue) {

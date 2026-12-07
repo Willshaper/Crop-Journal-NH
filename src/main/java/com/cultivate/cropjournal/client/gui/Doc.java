@@ -31,8 +31,7 @@ public final class Doc {
     static final int SPACING = 3;
     /**
      * How wide a text tooltip may be before it wraps. A fixed, narrow width keeps tooltips on the same side of the
-     * mouse;
-     * ModularUI would otherwise lay a long one out over the whole screen and move it as the mouse moves.
+     * mouse; ModularUI would otherwise lay a long one out over the whole screen and move it as the mouse moves.
      */
     static final int TIP_WIDTH = 180;
     private static final int LINE_GAP = 2;

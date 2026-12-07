@@ -63,6 +63,19 @@ public class JournalConfig {
     @Config.Name("Scan Button in Inventories")
     public static boolean scanButton = true;
 
+    @Config.Comment("Screens where the seed button never shows, for blocks that hold no seeds. Each line is the start of a screen's class name: tconstruct. is every Tinkers' Construct screen.")
+    @Config.DefaultStringList({ "tconstruct.", "net.minecraft.client.gui.inventory.GuiDispenser",
+        "net.minecraft.client.gui.GuiHopper", "forestry.core.gui.GuiNaturalistInventory",
+        "forestry.factory.gui.GuiWorktable", "forestry.storage.gui.GuiBackpack",
+        "crazypants.enderio.machine.buffer.GuiBuffer", "crazypants.enderio.machine.vacuum.GuiVacuumChest",
+        "net.blay09.mods.cookingforblockheads." })
+    @Config.Name("Scan Button Hidden In")
+    public static String[] scanButtonHiddenIn = { "tconstruct.", "net.minecraft.client.gui.inventory.GuiDispenser",
+        "net.minecraft.client.gui.GuiHopper", "forestry.core.gui.GuiNaturalistInventory",
+        "forestry.factory.gui.GuiWorktable", "forestry.storage.gui.GuiBackpack",
+        "crazypants.enderio.machine.buffer.GuiBuffer", "crazypants.enderio.machine.vacuum.GuiVacuumChest",
+        "net.blay09.mods.cookingforblockheads." };
+
     @Config.Comment("Keep one journal for every world and server, instead of one each.")
     @Config.DefaultBoolean(false)
     @Config.Name("One Journal for All Worlds")

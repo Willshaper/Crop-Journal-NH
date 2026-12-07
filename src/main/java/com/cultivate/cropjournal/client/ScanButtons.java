@@ -30,9 +30,9 @@ import cpw.mods.fml.relauncher.ReflectionHelper;
 
 /**
  * A small seed button in chests and the inventory that adds the crops of the scanned seeds there to the journal. With
- * Inventory BogoSorter it sits under each pair of sort and settings buttons (beside them in vanilla chests, where it
- * would cover a slot) and scans that group of slots; without it, it sits above the top right corner of chests and the
- * inventory. BogoSorter is only read by reflection.
+ * Inventory BogoSorter it sits by each pair of sort and settings buttons, left of a pair side by side and under a pair
+ * stacked in a column (elsewhere around the pair where another button is in the way), and scans that group of slots;
+ * without it, it sits above the top right corner of chests and the inventory. BogoSorter is only read by reflection.
  */
 public final class ScanButtons {
 
@@ -124,7 +124,7 @@ public final class ScanButtons {
     private static void place(GuiContainer gui) throws ReflectiveOperationException {
         List<GuiButton> buttons = buttons(gui);
         if (buttons == null) return;
-        if (!JournalConfig.scanButton) {
+        if (!JournalConfig.scanButton || hidden(gui)) {
             buttons.removeIf(button -> button instanceof ScanButton);
             return;
         }
@@ -165,18 +165,8 @@ public final class ScanButtons {
                     // would cover a chest slot.
                     scan.xPosition = 2 * sort.xPosition - settings.xPosition;
                     scan.yPosition = 2 * sort.yPosition - settings.yPosition;
-                } else if (sort.yPosition == settings.yPosition) {
-                    // Under the two, as far from them as they are from each other: centered under a pair side by
-                    // side (it may then cover the edge of the slots), or at the bottom of a pair stacked in a column.
-                    int left = Math.min(sort.xPosition, settings.xPosition);
-                    int right = Math.max(sort.xPosition + sort.width, settings.xPosition + settings.width);
-                    int gap = Math.abs(settings.xPosition - sort.xPosition) - sort.width;
-                    scan.xPosition = (left + right - SIZE) / 2;
-                    scan.yPosition = sort.yPosition + sort.height + Math.max(1, gap);
                 } else {
-                    int gap = Math.abs(settings.yPosition - sort.yPosition) - sort.height;
-                    scan.xPosition = sort.xPosition + (sort.width - SIZE) / 2;
-                    scan.yPosition = Math.max(sort.yPosition, settings.yPosition) + sort.height + Math.max(1, gap);
+                    placeBy(scan, sort, settings, buttons);
                 }
                 scan.visible = sort.visible && sort.enabled;
                 keep.add(scan);
@@ -184,6 +174,60 @@ public final class ScanButtons {
         }
         buttons.removeIf(button -> button instanceof ScanButton && !keep.contains(button));
         for (ScanButton scan : keep) if (!buttons.contains(scan)) buttons.add(scan);
+    }
+
+    /** Whether the screen's class name starts with one of the names the seed button is hidden in. */
+    private static boolean hidden(GuiContainer gui) {
+        String name = gui.getClass()
+            .getName();
+        for (String start : JournalConfig.scanButtonHiddenIn) {
+            String trimmed = start.trim();
+            if (!trimmed.isEmpty() && name.startsWith(trimmed)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Puts the button by a pair of BogoSorter buttons, as far from them as the two are from each other: left of a pair
+     * side by side (such a pair sits right on top of the slots, so under it the button would cover them), under a
+     * pair stacked in a column. Where that spot overlaps another button, it takes the next free spot around the pair,
+     * or the first spot if none is free.
+     */
+    private static void placeBy(ScanButton scan, GuiButton sort, GuiButton settings, List<GuiButton> buttons) {
+        int left = Math.min(sort.xPosition, settings.xPosition);
+        int top = Math.min(sort.yPosition, settings.yPosition);
+        int right = Math.max(sort.xPosition + sort.width, settings.xPosition + settings.width);
+        int bottom = Math.max(sort.yPosition + sort.height, settings.yPosition + settings.height);
+        int middleX = (left + right - SIZE) / 2;
+        int[][] spots;
+        if (sort.yPosition == settings.yPosition) {
+            int gap = Math.max(1, Math.abs(settings.xPosition - sort.xPosition) - sort.width);
+            int middleY = (top + bottom - SIZE) / 2;
+            spots = new int[][] { { left - gap - SIZE, middleY }, { right + gap, middleY },
+                { middleX, top - gap - SIZE }, { middleX, bottom + gap } };
+        } else {
+            int gap = Math.max(1, Math.abs(settings.yPosition - sort.yPosition) - sort.height);
+            spots = new int[][] { { middleX, bottom + gap }, { middleX, top - gap - SIZE },
+                { right + gap, bottom - SIZE }, { left - gap - SIZE, bottom - SIZE } };
+        }
+        for (int[] spot : spots) {
+            scan.xPosition = spot[0];
+            scan.yPosition = spot[1];
+            if (!overlapsButton(scan, buttons)) return;
+        }
+        scan.xPosition = spots[0][0];
+        scan.yPosition = spots[0][1];
+    }
+
+    /** Whether the scan button overlaps a visible button that isn't a scan button. */
+    private static boolean overlapsButton(ScanButton scan, List<GuiButton> buttons) {
+        for (GuiButton other : buttons) {
+            if (other instanceof ScanButton || !other.visible) continue;
+            if (scan.xPosition < other.xPosition + other.width && other.xPosition < scan.xPosition + SIZE
+                && scan.yPosition < other.yPosition + other.height
+                && other.yPosition < scan.yPosition + SIZE) return true;
+        }
+        return false;
     }
 
     /** The slots a scan button reads: its BogoSorter slot group, or the chest's or the inventory's own slots. */

@@ -74,10 +74,6 @@ public final class Journal {
         return this.obtained.contains(crop.id);
     }
 
-    public boolean has(String id) {
-        return this.obtained.contains(id);
-    }
-
     /** Goes up whenever the journal changes, so screens and plans know to refresh. */
     public int version() {
         return this.version;

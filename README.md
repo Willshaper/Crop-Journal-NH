@@ -6,9 +6,6 @@ Tick off the crops you have, and the journal shows what you can breed next, the 
 best biomes for a crop and what an Industrial Farm of it makes. Everything is read from CropsNH itself, so the journal
 always matches the crops, recipes and soils of your pack version.
 
-> **Beta.** The journal is feature-complete but new. Please report anything that looks wrong on the
-> [issue tracker](https://github.com/Willshaper/Crop-Journal-NH/issues).
-
 ## The journal
 
 Open it with the *Open Crop Journal* key (unbound at first: set it in Controls, under Crop Journal) or `/cropjournal`.
@@ -71,9 +68,10 @@ undone too, and *Back up now* saves one any time.
 - By hand: right-click a crop on the Crops page, the *I have it* button on a Pathfinder step, or `/cropjournal add <crop>`.
 - With the *Add Crop to Journal* key (unbound at first): the crop you look at, the scanned seed you hold, or the one
   under the mouse in an inventory or NEI. Breed a new plant, press the key, and it's in.
-- With the seed button by the sort buttons of chests and your inventory: it adds the crops of the scanned seeds
-  there. With *Only seeds with the minimum stats* on, it also names the crops it skipped because their seeds are
-  below those stats.
+- With the seed button by the sort buttons of chests, backpacks and your inventory: it adds the crops of the scanned
+  seeds there. It stays out of screens that hold no seeds, such as Tinkers' Construct's, hoppers, dispensers and
+  Forestry's backpacks (*Scan Button Hidden In* in the config file lists them). With *Only seeds with the minimum
+  stats* on, it also names the crops it skipped because their seeds are below those stats.
 - Automatically (off by default): scanned seeds in your inventory, or in containers you open. Auto-tick only ever adds
   crops, and can require minimum stats.
 

@@ -33,11 +33,6 @@ public final class Breeder {
 
     private Breeder() {}
 
-    /** The chance per attempt of each crop (indexed like {@link Crops#all()}), for these parents on this stick. */
-    public static double[] outcomes(List<CropInfo> parents, Setup setup) {
-        return new Cross(parents).outcomes(setup);
-    }
-
     /** Receives each crop an attempt can plant and its chance; the same crop can come more than once. */
     public interface Sink {
 
