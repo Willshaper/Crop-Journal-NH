@@ -86,12 +86,12 @@ public class JournalConfig {
     @Config.Name("Color Scheme")
     public static ColorScheme colorScheme = ColorScheme.MIDNIGHT;
 
-    @Config.Comment("Show the recipe cards on the Recommended and Pathfinder tabs two per row when the journal is wide enough. Off: one per row.")
+    @Config.Comment("Show the recipe cards on the Breeding tab two per row when the journal is wide enough. Off: one per row.")
     @Config.DefaultBoolean(true)
     @Config.Name("Two Cards per Row")
     public static boolean twoCardsPerRow = true;
 
-    @Config.Comment("The tier of your Crop Breeder: the Pathfinder and the Fixed recipes list then breed every fixed recipe it can run in it, over cross crop sticks. OFF: the Crop Breeder only for recipes nothing else runs.")
+    @Config.Comment("The tier of your Crop Breeder: the Pathfinder and the Ready recipes list then breed every fixed recipe it can run in it, over cross crop sticks. OFF: the Crop Breeder only for recipes nothing else runs.")
     @Config.DefaultEnum("OFF")
     @Config.Name("Prefer Crop Breeder")
     public static CropBreederTier preferCropBreeder = CropBreederTier.OFF;
@@ -101,7 +101,7 @@ public class JournalConfig {
     @Config.Name("Show I Have It Button")
     public static boolean showHaveIt = true;
 
-    @Config.Comment("Mark the crops of the Notable Crops list (Recommended tab) with a small golden dot in the corner of their icons, on every page.")
+    @Config.Comment("Mark the crops of the Notable Crops list (Breeding tab) with a small golden dot in the corner of their icons, on every page.")
     @Config.DefaultBoolean(true)
     @Config.Name("Mark Notable Crops")
     public static boolean markNotable = true;

@@ -36,6 +36,13 @@ final class BiomesPage {
 
     private BiomesPage() {}
 
+    /** Back to the table of every biome. */
+    private static void showAll() {
+        STATE.biomeCrop = null;
+        STATE.biomesFrom = null;
+        STATE.changed();
+    }
+
     static void build(JournalScreen screen, Doc doc) {
         CropInfo crop = STATE.biomeCrop;
         String search = screen.search();
@@ -49,10 +56,17 @@ final class BiomesPage {
         }
 
         if (crop != null) {
-            doc.link(tr("biomes.all"), () -> {
-                STATE.biomeCrop = null;
-                STATE.changed();
-            });
+            State.Place from = STATE.biomesFrom;
+            if (from == null) {
+                doc.link(tr("biomes.all"), BiomesPage::showAll);
+            } else {
+                doc.link(JournalScreen.backLabel(from), () -> {
+                    STATE.biomesFrom = null;
+                    screen.returnTo(from);
+                });
+                doc.word("·", Style.DETAIL);
+                doc.link(tr("biomes.allLink"), BiomesPage::showAll);
+            }
             doc.newline();
             screen.cropIcon(doc, crop);
             doc.word(tr("biomes.for", crop.name()), Style.HEADING);

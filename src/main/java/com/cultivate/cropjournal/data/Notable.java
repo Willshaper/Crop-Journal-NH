@@ -20,8 +20,8 @@ import java.util.Set;
 import com.cultivate.cropjournal.CropJournal;
 
 /**
- * Crops worth having at each power tier, after the GTNH wiki's "Notable Crops by Power Tier" list. The Recommended
- * tab shows them as tiles, from {@link #ENTRIES}.
+ * Crops worth having at each power tier, after the GTNH wiki's "Notable Crops by Power Tier" list. The Breeding tab
+ * shows them as tiles, from {@link #ENTRIES}.
  */
 public final class Notable {
 

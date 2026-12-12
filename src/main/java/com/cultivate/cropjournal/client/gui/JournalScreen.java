@@ -59,8 +59,7 @@ public final class JournalScreen {
     enum Tab {
 
         CROPS,
-        RECOMMEND,
-        PATH,
+        BREEDING,
         BIOMES,
         FARM,
         /** Behind the gear button, not in the row of tabs. */
@@ -74,6 +73,7 @@ public final class JournalScreen {
     static final State STATE = new State();
 
     private final StringValue search = new StringValue("");
+    private TextFieldWidget searchField;
     private DocView body;
     private ModularPanel panel;
 
@@ -107,6 +107,13 @@ public final class JournalScreen {
         this.body = new DocView(this::buildBody, this::stamp, true);
         // The same rounded panel when hovered, or ModularUI draws the theme's square one over the corners.
         IDrawable background = (context, x, y, w, h, theme) -> Style.panel(x, y, w, h);
+        // Hidden on pages it filters nothing on; the page below then takes its row.
+        this.searchField = new TextFieldWidget().value(this.search)
+            .autoUpdateOnChange(true)
+            .hintText(tr("search.hint"))
+            .widthRel(1f)
+            .height(ROW)
+            .setEnabledIf(field -> searchShown());
         this.panel = new ModularPanel("cropjournal").size(width, height)
             .padding(PADDING)
             .background(background)
@@ -115,6 +122,7 @@ public final class JournalScreen {
             Flow.column()
                 .sizeRel(1f)
                 .childPadding(4)
+                .collapseDisabledChild()
                 .child(
                     Flow.row()
                         .widthRel(1f)
@@ -143,15 +151,23 @@ public final class JournalScreen {
                                     this.panel.closeIfOpen();
                                     return true;
                                 })))
-                .child(
-                    new TextFieldWidget().value(this.search)
-                        .autoUpdateOnChange(true)
-                        .hintText(tr("search.hint"))
-                        .widthRel(1f)
-                        .height(ROW))
+                .child(this.searchField)
                 .child(
                     this.body.widthRel(1f)
                         .expanded()));
+    }
+
+    /** The search box shows on pages that it filters: lists of crops, recipes and biomes. */
+    private static boolean searchShown() {
+        return switch (STATE.tab) {
+            case CROPS -> STATE.detail == null;
+            case BREEDING -> STATE.breeding != State.Breeding.PATH || STATE.pathTarget == null
+                || Journal.get()
+                    .has(STATE.pathTarget);
+            case BIOMES -> true;
+            case FARM -> STATE.farmCrop == null;
+            case SETTINGS -> false;
+        };
     }
 
     /** Everything a page depends on: when it changes, the page is laid out again. */
@@ -187,8 +203,7 @@ public final class JournalScreen {
                     CropsPage.build(this, doc);
                 }
             }
-            case RECOMMEND -> RecommendPage.build(this, doc);
-            case PATH -> PathPage.build(this, doc);
+            case BREEDING -> BreedingPage.build(this, doc);
             case BIOMES -> BiomesPage.build(this, doc);
             case FARM -> FarmSimPage.build(this, doc);
             case SETTINGS -> SettingsPage.build(this, doc);
@@ -202,11 +217,39 @@ public final class JournalScreen {
     }
 
     void showTab(Tab tab) {
-        // Going to the settings and back keeps the crop page's way back.
-        if (tab != Tab.SETTINGS && STATE.tab != Tab.SETTINGS) STATE.back.clear();
+        // Going to the settings and back keeps the ways back.
+        if (tab != Tab.SETTINGS && STATE.tab != Tab.SETTINGS) {
+            STATE.back.clear();
+            STATE.pathFrom = null;
+            STATE.biomesFrom = null;
+            STATE.farmFrom = null;
+        }
+        open(tab);
+    }
+
+    /** Shows the tab from its top, keeping every way back. */
+    private void open(Tab tab) {
         STATE.tab = tab;
         this.search.setStringValue("");
         this.body.scrollToTop();
+        STATE.changed();
+    }
+
+    /** The page shown now, to come back to. */
+    private State.Place here() {
+        return new State.Place(
+            STATE.tab,
+            STATE.tab == Tab.CROPS ? STATE.detail : null,
+            STATE.breeding,
+            this.body.scroll());
+    }
+
+    /** Shows the page again, scrolled as it was. */
+    void returnTo(State.Place place) {
+        STATE.tab = place.tab;
+        STATE.detail = place.detail;
+        STATE.breeding = place.view;
+        this.body.scrollTo(place.scroll);
         STATE.changed();
     }
 
@@ -215,7 +258,7 @@ public final class JournalScreen {
         if (STATE.tab != Tab.CROPS || STATE.detail != crop) {
             // Another tab still knows the crop page shown last, which isn't where this one was opened from.
             CropInfo from = STATE.tab == Tab.CROPS ? STATE.detail : null;
-            STATE.back.push(new State.Place(STATE.tab, from, this.body.scroll()));
+            STATE.back.push(new State.Place(STATE.tab, from, STATE.breeding, this.body.scroll()));
             while (STATE.back.size() > MAX_BACK) STATE.back.removeLast();
         }
         STATE.tab = Tab.CROPS;
@@ -227,47 +270,54 @@ public final class JournalScreen {
     /** Back from a crop page to the page it was opened from, or to the crop grid. */
     void back() {
         State.Place place = STATE.back.poll();
-        if (place == null) {
-            STATE.detail = null;
-            this.body.scrollToTop();
-        } else {
-            STATE.tab = place.tab;
-            STATE.detail = place.detail;
-            this.body.scrollTo(place.scroll);
+        if (place != null) {
+            returnTo(place);
+            return;
         }
+        STATE.detail = null;
+        this.body.scrollToTop();
         STATE.changed();
     }
 
     /** "< All crops", "< Notable crops", "< Ferrofern": where {@link #back()} goes. */
     String backLabel() {
-        State.Place place = STATE.back.peek();
+        return backLabel(STATE.back.peek());
+    }
+
+    /** "< All crops", "< Notable crops", "< Ferrofern": the link back to the place. */
+    static String backLabel(State.Place place) {
         if (place == null || place.tab == Tab.CROPS && place.detail == null) return tr("detail.back");
         String name;
         if (place.detail != null) {
             name = place.detail.name();
-        } else if (place.tab == Tab.RECOMMEND) {
-            name = tr(
-                "rec.mode." + STATE.recommend.name()
-                    .toLowerCase(Locale.ROOT));
+        } else if (place.tab == Tab.BREEDING) {
+            name = BreedingPage.viewName(place.view);
         } else {
             name = place.tab.label();
         }
         return tr("detail.backTo", name);
     }
 
+    /** Opens the crop's path on the Breeding tab; its back link returns to the page shown now. */
     void showPath(CropInfo crop) {
+        STATE.pathFrom = here();
         STATE.pathTarget = crop;
-        showTab(Tab.PATH);
+        STATE.breeding = State.Breeding.PATH;
+        open(Tab.BREEDING);
     }
 
+    /** Opens the biomes ranked for the crop; the back link returns to the page shown now. */
     void showBiomes(CropInfo crop) {
+        STATE.biomesFrom = here();
         STATE.biomeCrop = crop;
-        showTab(Tab.BIOMES);
+        open(Tab.BIOMES);
     }
 
+    /** Opens Farm Sim for the crop; the back link returns to the page shown now. */
     void showFarm(CropInfo crop) {
+        STATE.farmFrom = here();
         STATE.farmCrop = crop;
-        showTab(Tab.FARM);
+        open(Tab.FARM);
     }
 
     void scrollToTop() {
@@ -312,7 +362,7 @@ public final class JournalScreen {
             t.addLine(Style.hint(tr("crop.tier", crop.tier) + "  " + (has ? tr("crop.obtained") : tr("crop.missing"))));
             if (JournalConfig.markNotable && Notable.isNotable(crop)) {
                 StringJoiner tiers = new StringJoiner(", ");
-                for (Notable.Tier tier : Notable.tiers(crop)) tiers.add(RecommendPage.tierName(tier));
+                for (Notable.Tier tier : Notable.tiers(crop)) tiers.add(BreedingPage.tierName(tier));
                 t.addLine(EnumChatFormatting.GOLD + tr("crop.notable", tiers));
             }
         });

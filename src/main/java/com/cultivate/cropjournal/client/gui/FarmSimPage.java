@@ -51,6 +51,13 @@ final class FarmSimPage {
 
     private FarmSimPage() {}
 
+    /** Back to Farm Sim's crop list, to pick another crop. */
+    private static void pickAnother() {
+        STATE.farmCrop = null;
+        STATE.farmFrom = null;
+        STATE.changed();
+    }
+
     static void build(JournalScreen screen, Doc doc) {
         CropInfo crop = STATE.farmCrop;
         if (crop == null) {
@@ -70,10 +77,17 @@ final class FarmSimPage {
         }
         s.amps = AMPS[Math.floorMod(STATE.farmAmps, AMPS.length)];
 
-        doc.link(tr("farm.change"), () -> {
-            STATE.farmCrop = null;
-            STATE.changed();
-        });
+        State.Place from = STATE.farmFrom;
+        if (from == null) {
+            doc.link(tr("farm.change"), FarmSimPage::pickAnother);
+        } else {
+            doc.link(JournalScreen.backLabel(from), () -> {
+                STATE.farmFrom = null;
+                screen.returnTo(from);
+            });
+            doc.word("·", Style.DETAIL);
+            doc.link(tr("pickAnother"), FarmSimPage::pickAnother);
+        }
         doc.newline();
         screen.cropIcon(doc, crop);
         doc.word(crop.name(), Style.HEADING);

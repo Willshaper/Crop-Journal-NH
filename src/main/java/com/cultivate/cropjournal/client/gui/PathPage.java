@@ -20,8 +20,8 @@ import com.cultivate.cropjournal.journal.Journal;
 import com.gtnewhorizon.cropsnh.api.IMutationPool;
 
 /**
- * The Pathfinder tab: pick a missing crop, and get the breeding steps from the journal to it, each with its parents,
- * the stick to breed on and what else can come out.
+ * The Breeding tab's Pathfinder: pick a missing crop, and get the breeding steps from the journal to it, each with its
+ * parents, the stick to breed on and what else can come out.
  */
 final class PathPage {
 
@@ -83,27 +83,36 @@ final class PathPage {
                 wave == Integer.MAX_VALUE ? tr("path.outOfReach")
                     : wave == 1 ? tr("path.groupOne") : tr("path.group", wave));
             for (CropInfo crop : group.getValue()) {
+                // As on every page, a click opens the crop's page; a right-click shows its path.
                 screen.cropBadge(doc, crop)
                     .onClick(button -> {
-                        if (button == 1) {
+                        if (button == 0) {
                             screen.showDetail(crop);
-                        } else {
+                        } else if (button == 1) {
                             STATE.pathTarget = crop;
+                            STATE.pathFrom = null;
                             screen.scrollToTop();
                             STATE.changed();
                         }
                     })
-                    .tip(t -> t.addLine(Style.hint(tr("path.pickHint"))));
+                    .tip(t -> t.addLine(Style.hint(tr("crop.clickHint.path"))));
             }
             doc.newline();
         }
     }
 
     private static void path(JournalScreen screen, Doc doc, Planner.Plan plan, CropInfo target, Journal journal) {
-        doc.link(tr("path.change"), () -> {
-            STATE.pathTarget = null;
-            STATE.changed();
-        });
+        State.Place from = STATE.pathFrom;
+        if (from == null) {
+            doc.link(tr("path.change"), () -> pickAnother());
+        } else {
+            doc.link(JournalScreen.backLabel(from), () -> {
+                STATE.pathFrom = null;
+                screen.returnTo(from);
+            });
+            doc.word("·", Style.DETAIL);
+            doc.link(tr("pickAnother"), () -> pickAnother());
+        }
         doc.newline();
         doc.crop(target);
         doc.word(target.name(), Style.HEADING);
@@ -136,6 +145,13 @@ final class PathPage {
             method(screen, doc, step);
         }
         doc.endGrid();
+    }
+
+    /** Back to the crop list, to pick another crop. */
+    private static void pickAnother() {
+        STATE.pathTarget = null;
+        STATE.pathFrom = null;
+        STATE.changed();
     }
 
     /** Starts laying out cards two per row, when that option is on and the page is wide enough for it. */

@@ -23,47 +23,62 @@ import com.cultivate.cropjournal.data.Notable;
 import com.cultivate.cropjournal.journal.Journal;
 
 /**
- * The Recommendations tab: fixed recipes the journal has every parent of, pairs of journal crops on a stick set up to
- * plant as many new crops as possible, in the chosen order, or the crops worth having at each power tier.
+ * The Breeding tab: fixed recipes the journal has every parent of, pairs of journal crops on a stick set up to plant as
+ * many new crops as possible, in the chosen order, the crops worth having at each power tier, or the Pathfinder.
  */
-final class RecommendPage {
+final class BreedingPage {
 
     private static final int MAX_ROWS = 40;
     private static final int MAX_NEW_ICONS = 14;
 
-    private RecommendPage() {}
+    private BreedingPage() {}
 
     static void build(JournalScreen screen, Doc doc) {
         Planner.Plan plan = screen.plan();
         String search = screen.search();
 
-        mode(screen, doc, State.Recommend.READY, plan == null ? -1 : plan.ready.size());
-        mode(screen, doc, State.Recommend.POOLS, -1);
-        mode(screen, doc, State.Recommend.NOTABLE, -1);
+        for (State.Breeding view : State.Breeding.values()) {
+            viewChip(screen, doc, view, view == State.Breeding.READY && plan != null ? plan.ready.size() : -1);
+        }
         doc.newline();
-        if (STATE.recommend == State.Recommend.NOTABLE) {
+        if (STATE.breeding == State.Breeding.NOTABLE) {
             notable(screen, doc, search);
+        } else if (STATE.breeding == State.Breeding.PATH) {
+            PathPage.build(screen, doc);
         } else if (plan == null) {
             doc.text(tr("plan.working"), Style.DETAIL);
-        } else if (STATE.recommend == State.Recommend.POOLS) {
+        } else if (STATE.breeding == State.Breeding.POOLS) {
             pools(screen, doc, plan, search);
         } else {
             ready(screen, doc, plan, search);
         }
     }
 
-    /** One of the buttons at the top that pick what the tab shows. */
-    private static void mode(JournalScreen screen, Doc doc, State.Recommend mode, int count) {
-        String name = mode.name()
-            .toLowerCase(Locale.ROOT);
-        String label = tr("rec.mode." + name);
+    /**
+     * One of the buttons at the top that pick what the tab shows. The Pathfinder's button, pressed on a path, goes
+     * back to its crop list.
+     */
+    private static void viewChip(JournalScreen screen, Doc doc, State.Breeding view, int count) {
+        String label = viewName(view);
         if (count > 0) label += " (" + count + ")";
-        doc.chip(label, STATE.recommend == mode, button -> {
-            STATE.recommend = mode;
+        doc.chip(label, STATE.breeding == view, button -> {
+            if (view == State.Breeding.PATH && STATE.breeding == State.Breeding.PATH) STATE.pathTarget = null;
+            STATE.breeding = view;
+            STATE.pathFrom = null;
             screen.scrollToTop();
             STATE.changed();
         })
-            .tip(tr("rec.modeTip." + name));
+            .tip(tr("rec.modeTip." + key(view)));
+    }
+
+    /** The view's name, as on its button and in links back to it. */
+    static String viewName(State.Breeding view) {
+        return tr("rec.mode." + key(view));
+    }
+
+    private static String key(State.Breeding view) {
+        return view.name()
+            .toLowerCase(Locale.ROOT);
     }
 
     /**

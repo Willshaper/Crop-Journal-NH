@@ -20,12 +20,16 @@ bred from and what it breeds into.
 
 ![The Crops page](docs/crops.png)
 
-### Recommended
+### Breeding
 
-*Fixed recipes* lists every recipe you have all the parents of. *Pool breeding* lists the pairs of your crops on the
-stick setup that plants the most new crops, sorted by fewest unwanted crops, fastest, or only new. The tiles on the
-right of a card are the topsoil and the sub-soil block under it (empty when any block will do). When the light
+Four buttons at the top pick what the Breeding page shows.
+
+*Ready recipes* lists every fixed recipe you have all the parents of. *Pool breeding* lists the pairs of your crops
+on the stick setup that plants the most new crops, sorted by fewest unwanted crops, fastest, or only new. The tiles on
+the right of a card are the topsoil and the sub-soil block under it (empty when any block will do). When the light
 matters, a glowstone block with the light rule on it, such as ≤9, sits beside them.
+
+![Ready recipes on the Breeding page](docs/recommended.png)
 
 *Notable crops* lists the crops worth having at each power tier, after the GTNH wiki's
 [Notable Crops by Power Tier](https://wiki.gtnewhorizons.com/wiki/CropsNH#Notable_Crops_by_Power_Tier). Each tier is
@@ -33,13 +37,13 @@ one list of tiles: groups such as the bonsais or the stone lilies first, each in
 crop and the box under the list says what it makes and why it's worth having. Click one to open its page, or right-click
 one you don't have for its breeding path. A small golden dot marks these crops on the other pages.
 
-![Fixed recipes on the Recommended page](docs/recommended.png)
+![Notable crops on the Breeding page](docs/notable.png)
 
-### Pathfinder
-
-Pick a missing crop and get the breeding steps to it from your journal, each with its parents, the stick setup to use
-and how likely it is. *Ready* marks the steps you have both parents for. With FindIt, the magnifying glass button finds
-the step's parents in the chests near you.
+*Pathfinder* lists the crops you're missing by how many breeding steps away they are. Right-click one, here or under
+*Notable crops*, or press *Find a path* on its crop page, and get the breeding steps to it from your journal, each with
+its parents, the stick setup to use and how likely it is. *Ready* marks the steps you have both parents for. With
+FindIt, the magnifying glass button finds the step's parents in the chests near you. The link at the top goes back to
+the page you came from.
 
 Three buttons pick the route:
 
@@ -53,7 +57,7 @@ With *Prefer the Crop Breeder* set to your Crop Breeder's tier in the settings, 
 whenever your tier can run it, instead of on cross crop sticks. The step then shows the Crop Breeder's success chance at
 your tier (40% at LV, 10% more per tier). Each run uses up one seed of each parent.
 
-![The breeding steps to a crop on the Pathfinder page](docs/pathfinder.png)
+![The breeding steps to a crop in the Pathfinder](docs/pathfinder.png)
 
 ### Biomes and Farm Sim
 
@@ -116,7 +120,7 @@ The settings page has three options for it:
   Ctrl+C copies the crop's name). Hold Alt for the key hints, as in NEI.
 - **FindIt** (optional, part of GTNH): its find key (T) works on the journal's icons. On a crop it finds every scanned
   seed of that crop in the chests near you, whatever the stats, and the crop sticks growing it. Its block key (Y) works
-  on block tiles such as soils. The magnifying glass button on Pathfinder steps and Recommended cards finds the seeds of
+  on block tiles such as soils. The magnifying glass button on Pathfinder steps and Breeding cards finds the seeds of
   all the parents at once. FindIt searches on the server, so the server needs it too; GTNH servers have it.
 - **[CropsNH Analyzer](https://github.com/Willshaper/CropsNH-Analyzer)** 1.1.2 or later (optional): its Waila tooltip
   marks crops that aren't in your journal yet, both planted crops and the ones a cross crop stick can grow.
