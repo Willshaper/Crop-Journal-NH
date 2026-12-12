@@ -24,6 +24,9 @@ final class Style {
     private static final String[] NOTABLE_DOT = { " ### ", "#hoo#", "#oos#", "#oss#", " ### " };
     /** How wide and high the notable dot is. */
     static final int NOTABLE_DOT_SIZE = 5;
+    /** The find button's magnifying glass, one string per pixel row. */
+    static final String[] FIND_ICON = { " ####   ", "#    #  ", "#    #  ", "#    #  ", "#    #  ", " #####  ",
+        "     ## ", "      ##" };
 
     static ColorScheme scheme;
     static int TEXT;
@@ -239,6 +242,15 @@ final class Style {
 
     private static boolean isLight() {
         return scheme == ColorScheme.FIELD_JOURNAL;
+    }
+
+    /** A small icon drawn pixel by pixel from its top left corner, one string per row, # for a pixel in the color. */
+    static void pixels(String[] rows, int x, int y, int color) {
+        for (int row = 0; row < rows.length; row++) {
+            for (int column = 0; column < rows[row].length(); column++) {
+                if (rows[row].charAt(column) == '#') GuiDraw.drawRect(x + column, y + row, 1, 1, color);
+            }
+        }
     }
 
     /** The golden dot that marks a notable crop, from its top left corner: # outline, h highlight, o fill, s shade. */

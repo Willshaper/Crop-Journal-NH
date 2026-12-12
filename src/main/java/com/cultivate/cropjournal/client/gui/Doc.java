@@ -532,6 +532,31 @@ public final class Doc {
         return place(new Button(label, true)).onClick(onClick);
     }
 
+    /** A square button with a small pixel icon on it, such as the find button's magnifying glass. */
+    Element iconButton(String[] icon, Runnable onClick) {
+        Element button = new Element() {
+
+            @Override
+            void draw(boolean hovered) {
+                Style.box(
+                    this.x,
+                    this.y,
+                    this.w,
+                    this.h,
+                    hovered ? Style.lighter(Style.BUTTON_FILL) : Style.BUTTON_FILL,
+                    hovered ? Style.ACCENT_BORDER : Style.BUTTON_BORDER);
+                Style.pixels(
+                    icon,
+                    this.x + (this.w - icon[0].length()) / 2,
+                    this.y + (this.h - icon.length) / 2,
+                    Style.BUTTON_TEXT);
+            }
+        };
+        button.w = BUTTON_HEIGHT;
+        button.h = BUTTON_HEIGHT;
+        return place(button).onClick(onClick);
+    }
+
     /** A small toggle or choice, filled with the accent color while it is on. */
     Element chip(String label, boolean on, IntConsumer onClick) {
         return place(new Button(label, on)).onClick(onClick);

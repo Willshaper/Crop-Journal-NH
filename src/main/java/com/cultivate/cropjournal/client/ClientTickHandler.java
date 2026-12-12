@@ -3,11 +3,14 @@ package com.cultivate.cropjournal.client;
 import net.minecraft.client.Minecraft;
 
 import com.cultivate.cropjournal.CropJournal;
+import com.cultivate.cropjournal.integration.FindItBridge;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
-/** Opens screens, handles the journal's keys outside of GUIs and runs the auto-tick scan. */
+/**
+ * Opens screens, handles the journal's keys outside of GUIs, runs the auto-tick scan and the find button's searches.
+ */
 public final class ClientTickHandler {
 
     private static final int SCAN_INTERVAL_TICKS = 20;
@@ -43,5 +46,6 @@ public final class ClientTickHandler {
             while (Keys.ADD.isPressed()) JournalActions.addLookedAt();
         }
         if (++this.ticks % SCAN_INTERVAL_TICKS == 0) AutoTick.scan(mc);
+        if (JournalClient.isFindItLoaded()) FindItBridge.tick();
     }
 }

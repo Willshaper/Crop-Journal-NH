@@ -1,5 +1,9 @@
 package com.cultivate.cropjournal.client;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.event.HoverEvent;
 import net.minecraft.item.ItemStack;
@@ -13,6 +17,7 @@ import net.minecraft.util.StatCollector;
 import com.cultivate.cropjournal.client.gui.JournalScreen;
 import com.cultivate.cropjournal.data.CropInfo;
 import com.cultivate.cropjournal.data.Crops;
+import com.cultivate.cropjournal.integration.FindItBridge;
 import com.cultivate.cropjournal.journal.Journal;
 import com.gtnewhorizon.cropsnh.api.ISeedData;
 import com.gtnewhorizon.cropsnh.tileentity.TileEntityCropSticks;
@@ -79,6 +84,16 @@ public final class JournalActions {
                 StatCollector
                     .translateToLocal(isUnscannedSeed(held) ? "cropjournal.add.unscanned" : "cropjournal.add.nothing"));
         }
+    }
+
+    /**
+     * Has FindIt highlight the chests near the player that hold seeds of the crops, whatever their stats, and crop
+     * sticks growing them. Only call it when FindIt is installed.
+     */
+    public static void find(List<CropInfo> crops) {
+        List<ItemStack> seeds = new ArrayList<>();
+        for (CropInfo crop : new LinkedHashSet<>(crops)) seeds.add(crop.seed());
+        FindItBridge.findAll(seeds);
     }
 
     /** Ticks the crop off and says so: in the action bar in the world, in chat over a GUI. */

@@ -5,7 +5,8 @@ import com.gtnewhorizon.gtnhmixins.builders.TargetModBuilder;
 
 public enum TargetMods implements ITargetMod {
 
-    CROPSNH(new TargetModBuilder().setModId("cropsnh"));
+    CROPSNH(new TargetModBuilder().setModId("cropsnh")),
+    FINDIT(new TargetModBuilder().setModId("findit"));
 
     private final TargetModBuilder builder;
 

@@ -6,10 +6,13 @@ import static com.cultivate.cropjournal.client.gui.JournalScreen.tr;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.TreeMap;
 
 import com.cultivate.cropjournal.breeding.Breeder;
 import com.cultivate.cropjournal.breeding.Planner;
+import com.cultivate.cropjournal.client.JournalActions;
+import com.cultivate.cropjournal.client.JournalClient;
 import com.cultivate.cropjournal.config.JournalConfig;
 import com.cultivate.cropjournal.data.CropInfo;
 import com.cultivate.cropjournal.data.Crops;
@@ -30,6 +33,8 @@ final class PathPage {
 
     static void build(JournalScreen screen, Doc doc) {
         Planner.Plan plan = screen.plan();
+        for (Planner.Route route : Planner.Route.values()) routeChip(screen, doc, route);
+        doc.newline();
         if (plan == null) {
             doc.text(tr("plan.working"), Style.DETAIL);
             return;
@@ -43,13 +48,24 @@ final class PathPage {
         }
     }
 
+    /** One of the buttons at the top that pick how the ways to crops are chosen. */
+    private static void routeChip(JournalScreen screen, Doc doc, Planner.Route route) {
+        String name = route.name()
+            .toLowerCase(Locale.ROOT);
+        doc.chip(tr("path.route." + name), STATE.route == route, button -> {
+            STATE.route = route;
+            STATE.changed();
+        })
+            .tip(tr("path.routeTip." + name));
+    }
+
     /** Missing crops grouped by how many breeding steps away they are. */
     private static void chooser(JournalScreen screen, Doc doc, Planner.Plan plan) {
         String search = screen.search();
         TreeMap<Integer, List<CropInfo>> byWave = new TreeMap<>();
         for (CropInfo crop : Crops.get()
             .all()) {
-            int wave = plan.wave(crop);
+            int wave = plan.wave(crop, STATE.route);
             if (wave == 0 || !search.isEmpty() && !crop.searchText()
                 .contains(search)) continue;
             byWave.computeIfAbsent(wave < 0 ? Integer.MAX_VALUE : wave, w -> new ArrayList<>())
@@ -93,14 +109,14 @@ final class PathPage {
         doc.word(target.name(), Style.HEADING);
         doc.link(tr("path.cropPage"), () -> screen.showDetail(target));
         doc.newline();
-        int wave = plan.wave(target);
+        int wave = plan.wave(target, STATE.route);
         if (wave < 0) {
             doc.text(
                 tr(target.bredFrom.isEmpty() && target.pools.isEmpty() ? "detail.notBred" : "path.noWay"),
                 Style.DETAIL);
             return;
         }
-        List<Planner.Method> steps = plan.path(target);
+        List<Planner.Method> steps = plan.path(target, STATE.route);
         doc.text(steps.size() == 1 ? tr("path.oneStep") : tr("path.steps", steps.size()), Style.DETAIL);
         doc.newline();
         cardGrid(doc);
@@ -113,8 +129,9 @@ final class PathPage {
             doc.word(tr("path.step", i + 1), Style.HEADING);
             if (ready) doc.word(tr("path.ready"), Style.GOOD)
                 .tip(tr("path.readyTip"));
-            doc.button(tr("path.haveIt"), () -> journal.add(step.target))
+            if (JournalConfig.showHaveIt) doc.button(tr("path.haveIt"), () -> journal.add(step.target))
                 .tip(tr("path.haveItTip"));
+            findButton(doc, step.parents);
             doc.newline();
             method(screen, doc, step);
         }
@@ -133,20 +150,41 @@ final class PathPage {
     }
 
     /**
-     * How a method breeds its crop, in two lines: the parents, the crop and how likely, then the recipe or pool and the
-     * other crops the stick can plant. {@link #tiles} shows the stick's blocks.
+     * The find button, when FindIt is installed: FindIt highlights the chests near the player with seeds of the crops,
+     * and their slots once opened.
      */
+    static void findButton(Doc doc, List<CropInfo> crops) {
+        if (!JournalClient.isFindItLoaded()) return;
+        doc.iconButton(Style.FIND_ICON, () -> JournalActions.find(crops))
+            .tip(tr("find.tip"));
+    }
+
     static void method(JournalScreen screen, Doc doc, Planner.Method method) {
+        method(screen, doc, method, false);
+    }
+
+    /**
+     * How a method breeds its crop, in two lines: the parents, the crop and how likely, then the recipe or pool and the
+     * other crops the stick can plant, after the find button when find is true. {@link #tiles} shows the stick's
+     * blocks.
+     */
+    static void method(JournalScreen screen, Doc doc, Planner.Method method, boolean find) {
         DetailPage.recipe(screen, doc, method.parents);
         doc.word("->", Style.DETAIL);
         screen.cropIcon(doc, method.target);
         doc.word(method.target.name(), Style.TEXT);
-        if (method.setup != null) doc.word(percent(method.chance), Style.GOOD)
-            .tip(tr("path.chanceTip", percent(method.chance)));
+        if (method.setup != null) {
+            doc.word(percent(method.chance), Style.GOOD)
+                .tip(tr("path.chanceTip", percent(method.chance)));
+        } else if (method.cropBreeder && method.chance > 0.0) {
+            doc.word(percent(method.chance), Style.GOOD)
+                .tip(tr("path.breederChanceTip", percent(method.chance), JournalConfig.preferCropBreeder.name()));
+        }
         doc.newline();
+        if (find) findButton(doc, method.parents);
         if (method.recipe != null && method.cropBreeder) {
             doc.word(tr("path.viaBreeder", DetailPage.breederTier(method.target)), Style.DETAIL)
-                .tip(tr("path.viaBreederTip"));
+                .tip(tr(Breeder.isMachineOnly(method.recipe) ? "path.viaBreederTip" : "path.inBreederTip"));
         } else if (method.recipe != null) {
             doc.word(tr("path.viaRecipe"), Style.DETAIL)
                 .tip(tr("path.howTo"));

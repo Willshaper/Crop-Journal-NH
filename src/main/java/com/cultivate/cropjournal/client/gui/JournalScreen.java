@@ -14,7 +14,6 @@ import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.drawable.GuiDraw;
 import com.cleanroommc.modularui.factory.ClientGUI;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.ModularScreen;
@@ -199,15 +198,7 @@ public final class JournalScreen {
 
     /** Draws the gear icon in the middle of the button. */
     private static void drawGear(GuiContext context, int x, int y, int width, int height, WidgetTheme theme) {
-        int left = x + (width - GEAR[0].length()) / 2;
-        int top = y + (height - GEAR.length) / 2;
-        for (int row = 0; row < GEAR.length; row++) {
-            for (int column = 0; column < GEAR[row].length(); column++) {
-                if (GEAR[row].charAt(column) == '#') {
-                    GuiDraw.drawRect(left + column, top + row, 1, 1, Style.BUTTON_TEXT);
-                }
-            }
-        }
+        Style.pixels(GEAR, x + (width - GEAR[0].length()) / 2, y + (height - GEAR.length) / 2, Style.BUTTON_TEXT);
     }
 
     void showTab(Tab tab) {

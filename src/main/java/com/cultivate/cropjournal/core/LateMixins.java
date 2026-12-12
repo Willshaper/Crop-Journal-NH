@@ -7,7 +7,7 @@ import com.gtnewhorizon.gtnhmixins.ILateMixinLoader;
 import com.gtnewhorizon.gtnhmixins.LateMixin;
 import com.gtnewhorizon.gtnhmixins.builders.IMixins;
 
-/** CropsNH is a mod, so its classes can only be targeted by late mixins. */
+/** CropsNH and FindIt are mods, so their classes can only be targeted by late mixins. */
 @LateMixin
 public class LateMixins implements ILateMixinLoader {
 

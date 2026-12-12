@@ -10,6 +10,8 @@ dependencies {
     compileOnly("com.github.GTNewHorizons:ModularUI2:2.3.97-1.7.10:dev") { transitive = false }
     // NEI (optional): the open key over items in NEI, and the "show in NEI" buttons.
     compileOnly("com.github.GTNewHorizons:NotEnoughItems:2.8.176-GTNH:dev") { transitive = false }
+    // FindIt (optional): its find key over the journal's icons, and the find button on recipe cards.
+    compileOnly("com.github.GTNewHorizons:FindIt:1.4.8:dev") { transitive = false }
 
     // Dev only (not published): runClient loads CropsNH and the mods it needs, ModularUI2 and NEI.
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:CropsNH:2.0.142:dev") { transitive = false }

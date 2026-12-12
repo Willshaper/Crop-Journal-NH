@@ -20,6 +20,7 @@ import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cultivate.cropjournal.client.JournalClient;
+import com.cultivate.cropjournal.integration.FindItBridge;
 import com.cultivate.cropjournal.integration.NeiIntegration;
 
 /**
@@ -156,14 +157,16 @@ final class DocView extends Widget<DocView> implements Interactable, IFocusedWid
     public Result onKeyPressed(char character, int keyCode) {
         Doc.KeyHandler keys = this.doc == null ? null : this.doc.keys;
         if (keys != null && keys.key(character, keyCode)) return Result.SUCCESS;
-        // NEI's keys (recipes, uses, bookmark, copy name...) act on the item under the mouse, as on NEI's panels.
+        // NEI's keys (recipes, uses, bookmark, copy name...) act on the item under the mouse, as on NEI's panels, and
+        // so do FindIt's.
         Doc.Element element = this.hovered;
         if (element == null || element.stack == null || !JournalClient.isNeiLoaded()) return Result.IGNORE;
         if (element.copyName != null && NeiIntegration.isCopyNameKey()) {
             GuiScreen.setClipboardString(element.copyName);
             return Result.SUCCESS;
         }
-        return NeiIntegration.handleKey(element.stack) ? Result.SUCCESS : Result.IGNORE;
+        if (NeiIntegration.handleKey(element.stack)) return Result.SUCCESS;
+        return JournalClient.isFindItLoaded() && FindItBridge.handleKey(element.stack) ? Result.SUCCESS : Result.IGNORE;
     }
 
     @Override

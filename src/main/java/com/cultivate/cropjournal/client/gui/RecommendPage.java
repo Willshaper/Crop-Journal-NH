@@ -210,7 +210,7 @@ final class RecommendPage {
                 .contains(search)) continue;
             doc.card();
             PathPage.tiles(doc, method);
-            PathPage.method(screen, doc, method);
+            PathPage.method(screen, doc, method, true);
             shown++;
         }
         doc.endGrid();
@@ -285,6 +285,7 @@ final class RecommendPage {
         doc.word(percent(suggestion.newShare), Style.GOOD)
             .tip(tr("rec.shareTip", percent(suggestion.newShare)));
         doc.newline();
+        PathPage.findButton(doc, suggestion.cross.parents);
         doc.word(tr("rec.ratio", percent(suggestion.newRatio())), Style.DETAIL);
         int unwanted = suggestion.allCrops.cardinality() - suggestion.newCrops.cardinality();
         if (unwanted > 0) {

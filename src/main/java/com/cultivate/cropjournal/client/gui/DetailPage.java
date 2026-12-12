@@ -218,7 +218,7 @@ final class DetailPage {
             doc.newline();
             return;
         }
-        int wave = plan.wave(crop);
+        int wave = plan.wave(crop, STATE.route);
         if (wave < 0) {
             doc.text(tr("detail.outOfReach"), Style.DETAIL);
             doc.newline();
@@ -227,7 +227,7 @@ final class DetailPage {
         doc.text(wave == 1 ? tr("detail.oneStep") : tr("detail.steps", wave));
         doc.link(tr("detail.showPath"), () -> screen.showPath(crop));
         doc.newline();
-        Planner.Method method = plan.method(crop);
+        Planner.Method method = plan.method(crop, STATE.route);
         if (wave == 1 && method != null) {
             PathPage.tiles(doc, method);
             PathPage.method(screen, doc, method);

@@ -38,7 +38,20 @@ one you don't have for its breeding path. A small golden dot marks these crops o
 ### Pathfinder
 
 Pick a missing crop and get the breeding steps to it from your journal, each with its parents, the stick setup to use
-and how likely it is. *Ready* marks the steps you have both parents for.
+and how likely it is. *Ready* marks the steps you have both parents for. With FindIt, the magnifying glass button finds
+the step's parents in the chests near you.
+
+Three buttons pick the route:
+
+- *Fastest* (the default): the fewest attempts on cross crop sticks in all, so a chain of fixed recipes when it needs
+  fewer attempts than pool breeding.
+- *Fixed recipes*: a chain of fixed recipes wherever one leads to the crop, even when it takes many more steps. Pool
+  breeding only where none does.
+- *Fewest steps*: often pool breeding, which plants the crop in only a few attempts out of a hundred.
+
+With *Prefer the Crop Breeder* set to your Crop Breeder's tier in the settings, every route breeds a fixed recipe in it
+whenever your tier can run it, instead of on cross crop sticks. The step then shows the Crop Breeder's success chance at
+your tier (40% at LV, 10% more per tier). Each run uses up one seed of each parent.
 
 ![The breeding steps to a crop on the Pathfinder page](docs/pathfinder.png)
 
@@ -66,6 +79,7 @@ undone too, and *Back up now* saves one any time.
 ## Adding crops
 
 - By hand: right-click a crop on the Crops page, the *I have it* button on a Pathfinder step, or `/cropjournal add <crop>`.
+  Turn off *Show the I have it button* in the settings to hide that button.
 - With the *Add Crop to Journal* key (unbound at first): the crop you look at, the scanned seed you hold, or the one
   under the mouse in an inventory or NEI. Breed a new plant, press the key, and it's in.
 - With the seed button by the sort buttons of chests, backpacks and your inventory: it adds the crops of the scanned
@@ -100,6 +114,10 @@ The settings page has three options for it:
 
 - **NEI** (optional): NEI's keys work on crop and block icons in the journal (R for recipes, U for uses, A to bookmark;
   Ctrl+C copies the crop's name). Hold Alt for the key hints, as in NEI.
+- **FindIt** (optional, part of GTNH): its find key (T) works on the journal's icons. On a crop it finds every scanned
+  seed of that crop in the chests near you, whatever the stats, and the crop sticks growing it. Its block key (Y) works
+  on block tiles such as soils. The magnifying glass button on Pathfinder steps and Recommended cards finds the seeds of
+  all the parents at once. FindIt searches on the server, so the server needs it too; GTNH servers have it.
 - **[CropsNH Analyzer](https://github.com/Willshaper/CropsNH-Analyzer)** 1.1.2 or later (optional): its Waila tooltip
   marks crops that aren't in your journal yet, both planted crops and the ones a cross crop stick can grow.
 

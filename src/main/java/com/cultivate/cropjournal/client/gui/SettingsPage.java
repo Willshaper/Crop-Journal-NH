@@ -14,6 +14,7 @@ import java.util.function.IntConsumer;
 
 import com.cultivate.cropjournal.client.CropPing;
 import com.cultivate.cropjournal.config.ColorScheme;
+import com.cultivate.cropjournal.config.CropBreederTier;
 import com.cultivate.cropjournal.config.JournalConfig;
 import com.cultivate.cropjournal.config.NewCropMark;
 import com.cultivate.cropjournal.config.NewCropPing;
@@ -104,6 +105,15 @@ final class SettingsPage {
             stat(doc, "gain", JournalConfig.autoTickMinGain, v -> JournalConfig.autoTickMinGain = v);
             stat(doc, "resistance", JournalConfig.autoTickMinResistance, v -> JournalConfig.autoTickMinResistance = v);
         }
+
+        doc.section(tr("settings.pathfinder"));
+        choices(
+            doc,
+            "settings.cropBreeder",
+            CropBreederTier.values(),
+            JournalConfig.preferCropBreeder,
+            tier -> JournalConfig.preferCropBreeder = tier);
+        toggle(doc, "settings.haveIt", JournalConfig.showHaveIt, on -> JournalConfig.showHaveIt = on);
 
         doc.section(tr("settings.journal"));
         toggle(doc, "settings.shared", JournalConfig.sharedJournal, on -> JournalConfig.sharedJournal = on);

@@ -20,6 +20,8 @@ final class State {
     /** Where the crop pages shown were opened from, the last first, for the page's back link. */
     final Deque<Place> back = new ArrayDeque<>();
     CropInfo pathTarget;
+    /** How the Pathfinder picks the way to each crop. */
+    Planner.Route route = Planner.Route.FASTEST;
     CropInfo biomeCrop;
     /** The Biomes table is sorted by name instead of by how many crops each biome helps. */
     boolean biomesByName;
